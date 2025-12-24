@@ -1,0 +1,9 @@
+{
+  "name": "VASITI",
+  "description": "The curated social space for the next generation. Connect with your campus culture through a minimalist lens.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}

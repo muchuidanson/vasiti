@@ -62,7 +62,7 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 | `dart format .` | OK |
 | `flutter analyze` | No issues |
 | `flutter test` | 144/144 passed |
-| All 6 migrations + `activities_test.sql`, `pods_test.sql`, `post_engagement_test.sql` on local PostgreSQL 16 (stub `auth`/`storage`/`realtime`, `dblink` for the concurrent-join test) | OK |
+| All 6 migrations + `activities_test.sql`, `pods_test.sql`, `post_engagement_test.sql` on local PostgreSQL 14 (stub `auth`/`storage`/`realtime`, `dblink` for the concurrent-join test) | OK |
 | Pods migration on live project | **Not applied** (owner to run after review) |
 | Engagement and activities migrations on live project | Applied (owner) |
 | Posts migration on local PostgreSQL 15 (stub `auth`/`storage`) | OK |

@@ -144,6 +144,40 @@ comments oldest first (20 per page, "Load more"), groups replies under their
 parent, validates before sending, ignores a second send while one is in flight,
 and updates the feed card's comment count after adding or deleting.
 
+## Around You activity map (Milestone 06)
+`features/around_you`:
+- **domain:** `Activity` (with `phaseAt(now)` and `canManageAt(now)`), `GeoPoint`,
+  `GeoBounds` (antimeridian-aware), `ActivityDraft`, `ActivityRules` (client copy of
+  the server checks), `ActivityFailure`, `ActivitiesRepository` (including
+  `signals()`), `LocationService`.
+- **data:** `SupabaseActivitiesRepository` (RPCs plus one private Realtime
+  channel), `UnconfiguredActivitiesRepository`, `GeolocatorLocationService`,
+  `activitiesRepositoryProvider`, `locationServiceProvider`, `clockProvider`.
+- **presentation:** `ActivitiesMapController` (`activitiesMapProvider`,
+  auto-dispose), `ActivityFormController`, `AroundYouScreen`,
+  `ActivityDetailsScreen`, `ActivityFormScreen`, `ActivityPreview`,
+  `ActivityCard`, map helpers in `activity_map.dart`.
+
+Flow: the map reports its visible bounds on every camera change;
+`ActivitiesMapController` debounces (400 ms) and calls
+`get_activities_in_bounds()` sorted around the user's shared position if it
+is in view, otherwise the map centre. Realtime signals (`ActivityChanged`)
+and reconnects (`ActivitiesResync`) go through the same debounce, so a burst
+of duplicates costs one query. A one-minute timer drops activities that have
+ended. Creating, editing or cancelling bumps `activitiesChangedProvider` so the
+map reloads before the Realtime event arrives.
+
+Routes (top level, outside the shell): `createActivity` (`/activities/new?lat=&lng=`),
+`activityDetails` (`/activities/:activityId`), `editActivity` (`.../edit`).
+
+Location: nothing is requested on open. If permission was already granted,
+the map centres on the user once; "Show my location" asks for permission and
+reads the position once at low accuracy. Denial shows a message and the map
+keeps working. The position is kept in memory only.
+
+Map tiles: `ActivityMapTiles` uses `AppConfig.mapTileUrl` (`MAP_TILE_URL`) and
+shows the required attribution; an empty value hides tiles (used in tests).
+
 ## Runtime flow
 1. `main()` builds `AppConfig.fromEnvironment()`.
 2. If configured, `Supabase.initialize(url, publishableKey)` (restores any saved session).
@@ -152,5 +186,5 @@ and updates the feed card's comment count after adding or deleting.
    sign-in or into `AppShell` at `/home`.
 
 ## Not yet built
-Profile editing, comment/post editing, post deletion and moderation. Around You
-and Pods are placeholders.
+Profile editing, comment/post editing, post deletion and moderation. Pods is a
+placeholder.

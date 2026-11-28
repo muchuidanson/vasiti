@@ -78,6 +78,22 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [ ] Live end-to-end voting/commenting — not verified by the agent (owner to try)
 - [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
 
+## Milestone 06 — Live Activity Map v1
+- [x] Migration `20261128220000_activities.sql`: `activities` table (coordinates, start/end, status), RLS, map-bounds index, `create_activity()`, `update_activity()`, `cancel_activity()`, `get_activities_in_bounds()`, `get_activity()`, Realtime broadcast trigger and `realtime.messages` policy
+- [x] Migration tested on local PostgreSQL with stub `auth`/`storage`/`realtime` schemas (`supabase/tests/activities_test.sql`)
+- [x] Around You map (`flutter_map`, OpenStreetMap tiles by default): markers, pan/zoom, nearby strip, loading / empty / error states
+- [x] Marker preview (title, time, place, host name) and activity details screen
+- [x] Create and edit with the location picked on a map; hosts can cancel
+- [x] Lifecycle: upcoming / live / ended / cancelled computed on the server; ended activities drop off the map
+- [x] Live updates over a private Realtime broadcast channel, debounced reloads, reload on reconnect
+- [x] Optional location: read once on request, never stored or uploaded
+- [x] Tests: rules, lifecycle, geography, data mapping, map controller, ownership, screens
+- [x] `dart format .`, `flutter analyze`, `flutter test`, `flutter build web` pass
+- [ ] **Owner:** run `20261128220000_activities.sql` in the SQL editor
+- [ ] **Owner:** pick a production map tile provider and set `MAP_TILE_URL`
+- [ ] Live end-to-end activities and Realtime — not verified by the agent (owner to try)
+- [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
+
 ## Backlog (needs product decisions — see PRODUCT_REQUIREMENTS.md open questions)
 - [ ] Student enrolment verification beyond institutional email (method not decided)
 - [ ] Profile editing (display name, avatar)
@@ -85,7 +101,7 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [ ] Post deletion, editing rules, reporting/moderation
 - [ ] University-filtered feed (`posts.institution_id` is stored)
 - [ ] Comment editing, comment reporting, rate limiting
-- [ ] Around You (location, status pins)
+- [ ] Around You: attendance/RSVP, activity search and filters, marker clustering
 - [ ] Pods (communities, group chat)
 - [ ] Profiles and badges
 - [ ] Notifications

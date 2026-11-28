@@ -7,6 +7,9 @@ import '../features/auth/presentation/auth_providers.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/auth/presentation/splash_screen.dart';
 import '../features/auth/presentation/verify_otp_screen.dart';
+import '../features/around_you/domain/activity.dart';
+import '../features/around_you/presentation/activity_details_screen.dart';
+import '../features/around_you/presentation/activity_form_screen.dart';
 import '../features/around_you/presentation/around_you_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/pods/presentation/pods_screen.dart';
@@ -25,6 +28,8 @@ abstract final class AppRoutes {
   static const mePath = '/me';
   static const createPostPath = '/compose';
   static const postCommentsPath = '/posts/:postId/comments';
+  static const createActivityPath = '/activities/new';
+  static const activityDetailsPath = '/activities/:activityId';
 
   static const splash = 'splash';
   static const signIn = 'signIn';
@@ -35,6 +40,9 @@ abstract final class AppRoutes {
   static const me = 'me';
   static const createPost = 'createPost';
   static const postComments = 'postComments';
+  static const createActivity = 'createActivity';
+  static const activityDetails = 'activityDetails';
+  static const editActivity = 'editActivity';
 }
 
 /// Decides where to send the user for [location] given [status].
@@ -54,6 +62,15 @@ String? authRedirect(AuthStatus status, Uri location) {
     case AuthStatus.authenticated:
       return onAuthFlow || onSplash || path == '/' ? AppRoutes.homePath : null;
   }
+}
+
+/// Reads `?lat=&lng=` into a valid point, or null.
+GeoPoint? _locationFrom(Uri uri) {
+  final lat = double.tryParse(uri.queryParameters['lat'] ?? '');
+  final lng = double.tryParse(uri.queryParameters['lng'] ?? '');
+  if (lat == null || lng == null) return null;
+  final point = GeoPoint(lat, lng);
+  return point.isValid ? point : null;
 }
 
 GoRouter createRouter({
@@ -80,6 +97,28 @@ GoRouter createRouter({
         path: AppRoutes.postCommentsPath,
         builder: (context, state) =>
             CommentsScreen(postId: state.pathParameters['postId']!),
+      ),
+      GoRoute(
+        name: AppRoutes.createActivity,
+        path: AppRoutes.createActivityPath,
+        builder: (context, state) =>
+            ActivityFormScreen(initialLocation: _locationFrom(state.uri)),
+      ),
+      GoRoute(
+        name: AppRoutes.activityDetails,
+        path: AppRoutes.activityDetailsPath,
+        builder: (context, state) => ActivityDetailsScreen(
+          activityId: state.pathParameters['activityId']!,
+        ),
+        routes: [
+          GoRoute(
+            name: AppRoutes.editActivity,
+            path: 'edit',
+            builder: (context, state) => ActivityFormScreen(
+              activityId: state.pathParameters['activityId']!,
+            ),
+          ),
+        ],
       ),
       GoRoute(
         name: AppRoutes.signIn,

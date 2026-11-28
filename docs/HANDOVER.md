@@ -1,6 +1,6 @@
 # Handover
 
-_Last updated: 2026-11-28 — end of Milestone 05._
+_Last updated: 2026-11-28 — end of Milestone 06._
 
 Repository: https://github.com/fatmikeorg/vasiti (private, branch `main`).
 
@@ -35,6 +35,13 @@ Repository: https://github.com/fatmikeorg/vasiti (private, branch `main`).
   runs it, the live feed keeps working but voting and comments return errors.
   It replaces `get_feed()` with a superset of the M04 columns, so older app
   builds keep working, and the M05 app shows zero totals until it is applied.
+- **Around You activity map** (Milestone 06): `flutter_map` with markers for
+  upcoming and live activities, create/edit/cancel, live updates over the
+  private Realtime topic `activities`. The migration
+  `20261128220000_activities.sql` is **not yet applied**; until it is, Around
+  You shows an error card. Map tiles come from `MAP_TILE_URL` (default:
+  OpenStreetMap's free servers, light use only — switch before launch).
+  Location is optional and read once on request.
 - SQL tests: `supabase/tests/run_local.sh` applies all migrations to a throwaway
   local PostgreSQL database with stub Supabase schemas and runs the tests.
 - Workflow: the owner runs new migrations in the SQL editor; agents commit the
@@ -77,8 +84,10 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 8. No post deletion, comment editing, reporting or rate limiting yet.
 9. Supabase returns the same error for wrong and expired codes, so the app
    shows one combined "invalid or expired" message.
-10. Comment pages load with a "Load more" button; replies per comment are not
-    paginated (all live replies of a page's comments are returned).
+I. Activities have no attendance/RSVP, search, filters or marker clustering;
+    the map loads at most 100 activities per view.
+12. Realtime broadcast needs `realtime.send` (present on current Supabase
+    projects). Live activity updates are unverified against the live project.
 
 ## How to continue
 1. Read `AGENTS.md`, `docs/DEVELOPMENT_SOP.md`, `docs/ARCHITECTURE.md`.

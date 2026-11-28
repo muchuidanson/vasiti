@@ -186,7 +186,40 @@ RLS: authors can `select` their own rows; no client insert/update/delete grants.
   "post author" badge, so the author of an anonymous post who comments is shown
   only as an ordinary commenter.
 
+## Activities (Milestone 06 — `20261128220000_activities.sql`, not yet applied)
+
+### `public.activities`
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `host_id` | uuid FK `auth.users` | set to `auth.uid()` by `create_activity()`; never returned by read functions |
+| `title` | text | 3–80 chars, trimmed |
+| `description` | text null | ≤ 1000 chars, trimmed |
+| `category` | text | `social`, `study`, `sports`, `food`, `music`, `other` (default) |
+| `place_name` | text null | ≤ 120 chars, trimmed |
+| `latitude` / `longitude` | double precision | −90…90 / −180…180 |
+| `starts_at` / `ends_at` | timestamptz | `ends_at > starts_at`, at most 7 days; no end given → start + 3 h |
+| `status` | text | `active` or `cancelled` (with `cancelled_at`) |
+| `created_at` / `updated_at` | timestamptz | `updated_at` via `set_updated_at` |
+
+Indexes: `(latitude, longitude) where status = 'active'`, `(ends_at) where status = 'active'`, `(host_id)`.
+
+RLS: hosts may select their own rows; no direct insert/update/delete for any
+client role; nothing for `anon`.
+
+### Functions
+- `create_activity(title, description, category, place_name, latitude, longitude, starts_at, ends_at)` → uuid. Start must be within the last hour and the next 365 days; end must be in the future.
+- `update_activity(activity_id, …same…)` — host only, not cancelled or ended; a changed start must not be in the past.
+- `cancel_activity(activity_id)` — host only, not ended; repeat calls are no-ops.
+- `get_activities_in_bounds(min_lat, min_lng, max_lat, max_lng, center_lat, center_lng, limit)` — active, not ended; nearest to the centre first (haversine), else soonest; `min_lng > max_lng` crosses the antimeridian; limit 1–200 (default 100).
+- `get_activity(activity_id)` — any activity, including ended/cancelled.
+- Both reads return `phase` (`upcoming`/`live`/`ended`/`cancelled` from `now()`), `host_display_name`, `is_mine`, `distance_m`; never `host_id` or email.
+- Trigger `activities_broadcast` → `realtime.send({id, op}, 'activity_changed', 'activities', private => true)`.
+- Policy on `realtime.messages`: signed-in users may receive broadcasts on topic `activities` only.
+
+No user locations are stored anywhere.
+
 ## Planned entities (not designed yet)
-Pods, pod memberships, messages, status pins,
+Pods, pod memberships, messages,
 badges, notifications. Columns and relationships will be designed once the
 open questions in `PRODUCT_REQUIREMENTS.md` are answered.

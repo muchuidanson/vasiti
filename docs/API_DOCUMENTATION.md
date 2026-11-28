@@ -77,6 +77,28 @@ Error messages (mapped by `mapPostgrestException`): `invalid_vote`,
 `post_not_found`, `comment_empty`, `comment_too_long`, `comment_not_found`,
 `invalid_parent`, `reply_to_reply`, `not_comment_author`, `not_authenticated`.
 
+## Activity RPCs (Milestone 06 — `20261128220000_activities.sql`)
+| Function | Returns | Notes |
+| --- | --- | --- |
+| `create_activity(p_title, p_description, p_category, p_place_name, p_latitude, p_longitude, p_starts_at, p_ends_at)` | uuid | Host is `auth.uid()` |
+| `update_activity(p_activity_id, …same…)` | void | Host only |
+| `cancel_activity(p_activity_id)` | void | Host only |
+| `get_activities_in_bounds(p_min_lat, p_min_lng, p_max_lat, p_max_lng, p_center_lat, p_center_lng, p_limit)` | rows | Upcoming and live only |
+| `get_activity(p_activity_id)` | row | Any phase |
+
+Rows: `id`, `title`, `description`, `category`, `place_name`, `latitude`,
+`longitude`, `starts_at`, `ends_at`, `phase`, `host_display_name`, `is_mine`,
+`distance_m`. Only `authenticated` may execute.
+
+Errors (mapped by `mapActivityException`): `invalid_title`,
+`description_too_long`, `place_name_too_long`, `invalid_category`,
+`invalid_coordinates`, `invalid_start_time`, `invalid_end_time`,
+`activity_not_found`, `not_activity_host`, `activity_cancelled`,
+`activity_ended`, `not_authenticated`.
+
+Realtime: private broadcast channel `activities`, event `activity_changed`,
+payload `{id, op}`. Clients reload through `get_activities_in_bounds()`.
+
 ## Storage
 | Bucket | Public | Limits | Access |
 | --- | --- | --- | --- |

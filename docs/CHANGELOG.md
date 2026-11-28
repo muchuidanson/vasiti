@@ -5,6 +5,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — Milestone 06: Live Activity Map v1
+- Around You is a live map of upcoming and live activities (`flutter_map` + `latlong2`), with
+  a nearby strip, marker preview and `ActivityDetailsScreen` at `/activities/:activityId`.
+- `ActivityFormScreen` at `/activities/new` and `/activities/:activityId/edit`: title,
+  description, category, place name, location picked on a map, start and optional end time.
+- Hosts can edit and cancel their own activities.
+- Optional "Show my location" (`geolocator`): one-off, low-accuracy read; never stored.
+- Live updates via a private Supabase Realtime broadcast topic `activities`.
+- `features/around_you`: `Activity`, `GeoPoint`, `GeoBounds`, `ActivityDraft`, `ActivityRules`,
+  `ActivityFailure`, `ActivitiesRepository`, `LocationService`, Supabase/unconfigured
+  repositories, `ActivitiesMapController`, `ActivityFormController`.
+- `AppConfig.mapTileUrl` (`MAP_TILE_URL`, defaults to OpenStreetMap tiles).
+- Migration `20261128220000_activities.sql`; SQL tests `supabase/tests/activities_test.sql`
+  (stubs gain a minimal `realtime` schema).
+- Android `INTERNET` and `ACCESS_COARSE_LOCATION` permissions; iOS
+  `NSLocationWhenInUseUsageDescription`.
+- Tests: `test/activities_test.dart`, `test/support/fake_activities_repository.dart`.
+
 ### Added — Milestone 05: Post Engagement v1
 - Up/down voting on `PostCard` (`EngagementBar`): net score, current vote, optimistic update with rollback.
 - Comment count on posts and `CommentsScreen` at `/posts/:postId/comments` (route `postComments`):

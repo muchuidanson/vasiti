@@ -72,6 +72,22 @@ class _FeedList extends ConsumerWidget {
 
   final FeedState state;
 
+  Future<void> _vote(
+    BuildContext context,
+    WidgetRef ref,
+    String postId,
+    int value,
+  ) async {
+    try {
+      await ref.read(feedProvider.notifier).vote(postId, value);
+    } on PostFailure catch (failure) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(postFailureMessage(failure))));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final posts = state.posts;
@@ -86,7 +102,14 @@ class _FeedList extends ConsumerWidget {
           );
         }
         final Widget child = index < posts.length
-            ? PostCard(post: posts[index])
+            ? PostCard(
+                post: posts[index],
+                onVote: (value) => _vote(context, ref, posts[index].id, value),
+                onOpenComments: () => context.pushNamed(
+                  AppRoutes.postComments,
+                  pathParameters: {'postId': posts[index].id},
+                ),
+              )
             : _FeedFooter(state: state);
         return Center(
           child: ConstrainedBox(

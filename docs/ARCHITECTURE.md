@@ -121,6 +121,29 @@ Create flow: validate draft → upload each file to `post-media/<random>/<n>.<ex
 Feed flow: `get_feed()` RPC → batch signed URLs (1 hour) → `Post` list.
 Byte-level upload progress is not available from `supabase_flutter`.
 
+## Post engagement (Milestone 05)
+| Layer | Files (`features/posts`) |
+| --- | --- |
+| domain | `Vote`, `VoteTally` (on `Post.votes`), `Post.commentCount`, `PostComment`, `CommentThread`, `CommentCursor`, `CommentRules`, `EngagementRepository` |
+| data | `SupabaseEngagementRepository` (RPCs), `UnconfiguredEngagementRepository`, `engagementRepositoryProvider` |
+| presentation | `FeedController.vote` / `adjustCommentCount`, `CommentsController` (`commentsProvider`, auto-dispose family by post id), `EngagementBar` in `PostCard`, `CommentsScreen` |
+
+`EngagementRepository` is separate from `PostsRepository`, so the M04 post
+interface is unchanged. Engagement totals arrive with each feed page from
+`get_feed()` (no per-post requests).
+
+Voting: `FeedController.vote` computes the next state with `Vote.next`, shows it
+immediately, sends it with `set_post_vote`, then applies the server totals.
+On failure it restores the previous tally (or drops the post if it was deleted)
+and the error is shown in a snack bar. Taps on a post whose vote is still being
+saved are ignored.
+
+Comments: the comment button pushes `postComments` (`/posts/:postId/comments`,
+top-level route outside the shell). `CommentsController` loads top-level
+comments oldest first (20 per page, "Load more"), groups replies under their
+parent, validates before sending, ignores a second send while one is in flight,
+and updates the feed card's comment count after adding or deleting.
+
 ## Runtime flow
 1. `main()` builds `AppConfig.fromEnvironment()`.
 2. If configured, `Supabase.initialize(url, publishableKey)` (restores any saved session).
@@ -129,5 +152,5 @@ Byte-level upload progress is not available from `supabase_flutter`.
    sign-in or into `AppShell` at `/home`.
 
 ## Not yet built
-Profile editing, voting, comments, post deletion and moderation. Around You
+Profile editing, comment/post editing, post deletion and moderation. Around You
 and Pods are placeholders.

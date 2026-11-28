@@ -10,6 +10,7 @@ import '../features/auth/presentation/verify_otp_screen.dart';
 import '../features/around_you/presentation/around_you_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/pods/presentation/pods_screen.dart';
+import '../features/posts/presentation/comments_screen.dart';
 import '../features/posts/presentation/create_post_screen.dart';
 import '../features/profile/presentation/me_screen.dart';
 import 'shell/app_shell.dart';
@@ -23,6 +24,7 @@ abstract final class AppRoutes {
   static const podsPath = '/pods';
   static const mePath = '/me';
   static const createPostPath = '/compose';
+  static const postCommentsPath = '/posts/:postId/comments';
 
   static const splash = 'splash';
   static const signIn = 'signIn';
@@ -32,6 +34,7 @@ abstract final class AppRoutes {
   static const pods = 'pods';
   static const me = 'me';
   static const createPost = 'createPost';
+  static const postComments = 'postComments';
 }
 
 /// Decides where to send the user for [location] given [status].
@@ -71,6 +74,12 @@ GoRouter createRouter({
         name: AppRoutes.createPost,
         path: AppRoutes.createPostPath,
         builder: (context, state) => const CreatePostScreen(),
+      ),
+      GoRoute(
+        name: AppRoutes.postComments,
+        path: AppRoutes.postCommentsPath,
+        builder: (context, state) =>
+            CommentsScreen(postId: state.pathParameters['postId']!),
       ),
       GoRoute(
         name: AppRoutes.signIn,

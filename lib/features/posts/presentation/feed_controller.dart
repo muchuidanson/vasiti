@@ -17,6 +17,13 @@ class FeedState {
   final bool hasMore;
   final bool isLoadingMore;
   final PostFailure? loadMoreFailure;
+
+  FeedState withPosts(List<Post> posts) => FeedState(
+    posts: posts,
+    hasMore: hasMore,
+    isLoadingMore: isLoadingMore,
+    loadMoreFailure: loadMoreFailure,
+  );
 }
 
 class FeedController extends AsyncNotifier<FeedState> {
@@ -45,6 +52,63 @@ class FeedController extends AsyncNotifier<FeedState> {
     }
     final next = await _firstPage();
     if (ref.mounted) state = AsyncData(next);
+  }
+
+  final _votesInFlight = <String>{};
+
+  /// Applies the vote immediately and rolls it back if the server rejects it.
+  /// Taps on a post whose previous vote is still being saved are ignored.
+  /// Rethrows the [PostFailure] so the UI can explain what went wrong.
+  Future<void> vote(String postId, int tapped) async {
+    final post = state.value?.posts.where((p) => p.id == postId).firstOrNull;
+    if (post == null || !_votesInFlight.add(postId)) return;
+    final before = post.votes;
+    final next = Vote.next(before.myVote, tapped);
+    _updatePost(postId, (p) => p.copyWith(votes: before.withMyVote(next)));
+    try {
+      final tally = await ref
+          .read(engagementRepositoryProvider)
+          .setVote(postId, next);
+      if (ref.mounted) _updatePost(postId, (p) => p.copyWith(votes: tally));
+    } on PostFailure catch (failure) {
+      if (ref.mounted) {
+        if (failure.type == PostFailureType.postNotFound) {
+          _removePost(postId);
+        } else {
+          _updatePost(postId, (p) => p.copyWith(votes: before));
+        }
+      }
+      rethrow;
+    } finally {
+      _votesInFlight.remove(postId);
+    }
+  }
+
+  /// Keeps the card's comment count in step with the comments screen.
+  void adjustCommentCount(String postId, int delta) => _updatePost(
+    postId,
+    (p) => p.copyWith(commentCount: (p.commentCount + delta).clamp(0, 1 << 31)),
+  );
+
+  void _updatePost(String postId, Post Function(Post) update) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(
+      current.withPosts([
+        for (final p in current.posts) p.id == postId ? update(p) : p,
+      ]),
+    );
+  }
+
+  void _removePost(String postId) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(
+      current.withPosts([
+        for (final p in current.posts)
+          if (p.id != postId) p,
+      ]),
+    );
   }
 
   Future<void> loadMore() async {

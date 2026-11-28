@@ -9,9 +9,10 @@ Vasiti is a student social networking and campus discovery app.
 | **Pods** | Student communities and group conversations |
 | **Me** | Profiles, badges and student identity |
 
-> Status: **Milestone 02 — Navigation Shell.** The app has four tabs (Home,
-> Around You, Pods, Me) with placeholder screens. No social features or backend
-> are implemented yet.
+> Status: **Milestone 05 — Post Engagement v1.** Email OTP sign-in (M03), a
+> Supabase-backed Home feed with text/photo/video and anonymous posts (M04), and
+> post voting, comments and one level of replies (M05). Around You and Pods are
+> still placeholders.
 
 ## Tech stack
 
@@ -30,7 +31,7 @@ flutter pub get
 flutter run                      # runs without any backend credentials
 ```
 
-### With Supabase (optional, later milestones)
+### With Supabase
 
 ```bash
 cp .env.example .env             # fill in SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY
@@ -45,6 +46,17 @@ Never put the Supabase **service-role** key in `.env` or anywhere in the app.
 dart format .
 flutter analyze
 flutter test
+flutter build web
+```
+
+### Database migrations
+
+SQL migrations live in `supabase/migrations/` and are applied by the project
+owner in the Supabase SQL editor, oldest first. To test them locally against
+plain PostgreSQL (14+) with stand-in Supabase schemas:
+
+```bash
+PGHOST=localhost PGUSER=postgres supabase/tests/run_local.sh
 ```
 
 ## Project layout

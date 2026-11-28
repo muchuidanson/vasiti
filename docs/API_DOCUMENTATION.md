@@ -49,16 +49,33 @@ custom SMTP for real users.
 
 | `posts` | not read directly; own rows only via RLS | author only |
 | `post_media` | not read directly (used by storage policy) | signed-in read |
+| `post_votes` | not read directly; own rows only via RLS | voter only |
+| `post_comments` | not read directly; own rows only via RLS | author only |
 
-## Posts RPCs (Milestone 04, migration not yet applied)
+## Posts RPCs (Milestone 04; `get_feed` extended in Milestone 05)
 | RPC | Params | Returns | Notes |
 | --- | --- | --- | --- |
-| `get_feed` | `p_before_created_at timestamptz?`, `p_before_id uuid?`, `p_limit int` (1–50, default 20) | rows `id, body, is_anonymous, created_at, author_display_name, is_mine, media jsonb[{path,type,mime}]` | Newest first; keyset cursor = last row. No `author_id`; name is null for anonymous posts. Signed-in only |
+| `get_feed` | `p_before_created_at timestamptz?`, `p_before_id uuid?`, `p_limit int` (1–50, default 20) | rows `id, body, is_anonymous, created_at, author_display_name, is_mine, media jsonb[{path,type,mime}], upvotes, downvotes, score, my_vote, comment_count` (engagement columns from M05) | Newest first; keyset cursor = last row. No `author_id`; name is null for anonymous posts. Signed-in only |
 | `create_post` | `p_body text?`, `p_is_anonymous bool`, `p_media jsonb [{path}]` | new post `uuid` | Author = `auth.uid()`. Each path must be an object in `post-media` uploaded by the caller and not used before |
 
 `create_post` error messages (mapped by `mapPostgrestException`): `post_empty`,
 `post_too_long`, `too_many_media`, `media_too_large`, `invalid_media`,
 `media_not_found`, `media_already_used`, `not_authenticated`.
+
+## Engagement RPCs (Milestone 05 — `20261128210000_post_engagement.sql`)
+All are `security definer`, signed-in only (no `anon` grant) and act as `auth.uid()`.
+None returns `author_id`, `user_id` or emails. Used by `SupabaseEngagementRepository`.
+
+| RPC | Params | Returns | Notes |
+| --- | --- | --- | --- |
+| `set_post_vote` | `p_post_id uuid`, `p_value int` (`1`, `-1`, `0` = remove) | one row `upvotes, downvotes, score, my_vote` | Idempotent upsert of the caller's single vote; the client sends the target state (tapping the active vote sends `0`) |
+| `get_post_comments` | `p_post_id uuid`, `p_after_created_at timestamptz?`, `p_after_id uuid?`, `p_limit int` (1–50, default 20) | rows `id, post_id, parent_comment_id, body, created_at, author_display_name, is_mine, is_deleted` | Oldest first. Pages top-level comments by `(created_at, id)`; each page's replies follow its top-level rows. Deleted comments appear (as `is_deleted`, no body/name) only while they have visible replies |
+| `add_post_comment` | `p_post_id uuid`, `p_body text`, `p_parent_comment_id uuid?` | the new row (same shape) | Trims the body; a parent must be a live top-level comment on the same post |
+| `delete_post_comment` | `p_comment_id uuid` | void | Author only; soft delete (body cleared) so other users' replies survive |
+
+Error messages (mapped by `mapPostgrestException`): `invalid_vote`,
+`post_not_found`, `comment_empty`, `comment_too_long`, `comment_not_found`,
+`invalid_parent`, `reply_to_reply`, `not_comment_author`, `not_authenticated`.
 
 ## Storage
 | Bucket | Public | Limits | Access |

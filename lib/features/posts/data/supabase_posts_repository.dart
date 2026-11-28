@@ -7,6 +7,7 @@ import '../domain/post_draft.dart';
 import '../domain/post_failure.dart';
 import '../domain/post_rules.dart';
 import '../domain/posts_repository.dart';
+import 'supabase_engagement_repository.dart';
 
 const postMediaBucket = 'post-media';
 
@@ -57,13 +58,7 @@ class SupabasePostsRepository implements PostsRepository {
     }
     return [
       for (final post in posts)
-        Post(
-          id: post.id,
-          body: post.body,
-          isAnonymous: post.isAnonymous,
-          createdAt: post.createdAt,
-          authorDisplayName: post.authorDisplayName,
-          isMine: post.isMine,
+        post.copyWith(
           media: [for (final m in post.media) m.withUrl(urls[m.path])],
         ),
     ];
@@ -108,31 +103,35 @@ class SupabasePostsRepository implements PostsRepository {
         }
       });
 
-  static Future<T> _guard<T>(Future<T> Function() action) async {
-    try {
-      return await action();
-    } on PostFailure {
-      rethrow;
-    } on PostgrestException catch (e) {
-      throw mapPostgrestException(e);
-    } on StorageException catch (e) {
-      throw PostFailure(
-        PostFailureType.uploadFailed,
-        debugMessage: '${e.statusCode}: ${e.message}',
-      );
-    } on AuthException catch (e) {
-      throw PostFailure(
-        PostFailureType.notAuthenticated,
-        debugMessage: e.message,
-      );
-    } catch (e) {
-      throw PostFailure(
-        _looksLikeNetworkError(e)
-            ? PostFailureType.network
-            : PostFailureType.unknown,
-        debugMessage: '$e',
-      );
-    }
+  static Future<T> _guard<T>(Future<T> Function() action) =>
+      guardPostCall(action);
+}
+
+/// Converts Supabase and network errors into [PostFailure]s.
+Future<T> guardPostCall<T>(Future<T> Function() action) async {
+  try {
+    return await action();
+  } on PostFailure {
+    rethrow;
+  } on PostgrestException catch (e) {
+    throw mapPostgrestException(e);
+  } on StorageException catch (e) {
+    throw PostFailure(
+      PostFailureType.uploadFailed,
+      debugMessage: '${e.statusCode}: ${e.message}',
+    );
+  } on AuthException catch (e) {
+    throw PostFailure(
+      PostFailureType.notAuthenticated,
+      debugMessage: e.message,
+    );
+  } catch (e) {
+    throw PostFailure(
+      _looksLikeNetworkError(e)
+          ? PostFailureType.network
+          : PostFailureType.unknown,
+      debugMessage: '$e',
+    );
   }
 }
 
@@ -144,7 +143,7 @@ bool _looksLikeNetworkError(Object e) {
       text.contains('XMLHttpRequest');
 }
 
-/// Maps the stable messages raised by `create_post()` / `get_feed()`.
+/// Maps the stable messages raised by the posts and engagement functions.
 PostFailure mapPostgrestException(PostgrestException e) {
   final type = switch (e.message) {
     'post_empty' => PostFailureType.empty,
@@ -154,6 +153,12 @@ PostFailure mapPostgrestException(PostgrestException e) {
     'invalid_media' ||
     'media_not_found' ||
     'media_already_used' => PostFailureType.invalidMedia,
+    'comment_empty' => PostFailureType.commentEmpty,
+    'comment_too_long' => PostFailureType.commentTooLong,
+    'post_not_found' => PostFailureType.postNotFound,
+    'comment_not_found' => PostFailureType.commentNotFound,
+    'invalid_parent' || 'reply_to_reply' => PostFailureType.invalidReply,
+    'not_comment_author' => PostFailureType.notCommentAuthor,
     'not_authenticated' => PostFailureType.notAuthenticated,
     _ when e.code == '42501' => PostFailureType.notAuthenticated,
     _ => PostFailureType.unknown,
@@ -180,6 +185,8 @@ Post postFromFeedRow(Map<String, dynamic> row) {
           mimeType: m['mime'] as String,
         ),
     ],
+    votes: voteTallyFromRow(row),
+    commentCount: row['comment_count'] as int? ?? 0,
   );
 }
 

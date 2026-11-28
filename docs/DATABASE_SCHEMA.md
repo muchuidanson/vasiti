@@ -139,7 +139,54 @@ Storage still records the uploader (`owner_id`) for moderation.
 - Admins (dashboard/service role) can always see the author, for moderation.
 - Not covered yet: rate limiting, deletion, reporting.
 
+## Engagement (Milestone 05 — `20261128210000_post_engagement.sql`, not yet applied)
+
+### `public.post_votes`
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `post_id` | uuid FK → `posts` | cascade delete |
+| `user_id` | uuid FK → `auth.users` | the voter; cascade delete; never returned to other users |
+| `value` | smallint | `1` or `-1` (check constraint) |
+| `created_at`, `updated_at` | timestamptz | `updated_at` maintained by trigger |
+
+Unique `(post_id, user_id)`: one vote per user per post (removing a vote deletes
+the row). Index on `user_id`. RLS: voters can `select` their own rows; no client
+insert/update/delete grants.
+
+### `public.post_comments`
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `post_id` | uuid FK → `posts` | cascade delete |
+| `author_id` | uuid FK → `auth.users` | cascade delete; never returned to other users |
+| `parent_comment_id` | uuid, nullable | set for replies; composite FK `(parent_comment_id, post_id)` → `(id, post_id)` so a reply always belongs to its parent's post |
+| `body` | text, nullable | trimmed, 1–1000 chars while live; null once deleted (check constraint) |
+| `created_at`, `updated_at` | timestamptz | |
+| `deleted_at` | timestamptz, nullable | soft delete by the author |
+
+Trigger `post_comments_enforce_depth` rejects a reply whose parent is itself a
+reply, and turning a comment that has replies into a reply, so there is exactly
+one reply level. Indexes: partial `(post_id, created_at, id)` for top-level
+comments, partial `(parent_comment_id, created_at, id)` for replies, partial
+`(post_id) where deleted_at is null` for counts, `author_id`.
+RLS: authors can `select` their own rows; no client insert/update/delete grants.
+
+### Functions
+- `set_post_vote`, `get_post_comments`, `add_post_comment`,
+  `delete_post_comment` — see `API_DOCUMENTATION.md`.
+- `get_feed` is replaced (same parameters and privacy rules) to add
+  `upvotes`, `downvotes`, `score`, `my_vote` and `comment_count`, computed per
+  page row from indexed aggregates. There are no stored counters.
+
+### Anonymity
+- Votes and comments never return `author_id`/`user_id`, so votes on an
+  anonymous post reveal nothing about who wrote it.
+- Comments are always shown under the commenter's profile name. There is no
+  "post author" badge, so the author of an anonymous post who comments is shown
+  only as an ordinary commenter.
+
 ## Planned entities (not designed yet)
-Comments, pods, pod memberships, messages, status pins,
+Pods, pod memberships, messages, status pins,
 badges, notifications. Columns and relationships will be designed once the
 open questions in `PRODUCT_REQUIREMENTS.md` are answered.

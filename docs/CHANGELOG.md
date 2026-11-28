@@ -5,6 +5,22 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — Milestone 05: Post Engagement v1
+- Up/down voting on `PostCard` (`EngagementBar`): net score, current vote, optimistic update with rollback.
+- Comment count on posts and `CommentsScreen` at `/posts/:postId/comments` (route `postComments`):
+  oldest first, replies under their parent, reply and delete actions, loading/empty/error states.
+- `features/posts`: `Vote`, `VoteTally`, `PostComment`, `CommentThread`, `CommentCursor`,
+  `CommentRules`, `EngagementRepository`, `SupabaseEngagementRepository`,
+  `UnconfiguredEngagementRepository`, `engagementRepositoryProvider`, `CommentsController`.
+- Migration `20261128210000_post_engagement.sql` (for the owner to run in the SQL editor).
+- SQL tests `supabase/tests/` (`run_local.sh`, Supabase stubs, `post_engagement_test.sql`).
+- Tests: `test/engagement_test.dart`, `test/support/fake_engagement_repository.dart`.
+
+### Changed — Milestone 05
+- `Post` gains `votes` and `commentCount` (default to none/0) and `copyWith`.
+- `get_feed()` returns `upvotes`, `downvotes`, `score`, `my_vote`, `comment_count`.
+- `FeedController` gains `vote` and `adjustCommentCount`; `PostFailureType` gains comment errors.
+
 ### Added — Milestone 04: Home Feed Foundation (Posts v1)
 - Home feed (`HomeScreen`) backed by `get_feed()`: newest first, infinite scroll, pull-to-refresh,
   loading/empty/error states, `PostCard`, `PostMediaView` (image grid, tap-to-play video).

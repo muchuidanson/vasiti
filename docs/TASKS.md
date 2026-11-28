@@ -65,14 +65,26 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [ ] Live end-to-end posting/upload — not verified by the agent (owner to try)
 - [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
 
+## Milestone 05 — Post Engagement v1
+- [x] Migration `20261128210000_post_engagement.sql`: `post_votes`, `post_comments`, RLS, one-level reply trigger, same-post composite FK, `set_post_vote()`, `get_post_comments()`, `add_post_comment()`, `delete_post_comment()`, `get_feed()` with engagement totals
+- [x] Migration tested on local PostgreSQL with stub `auth`/`storage` schemas (`supabase/tests/post_engagement_test.sql`, `run_local.sh`)
+- [x] Up/down votes on post cards: net score, current vote, tap again to remove, switch, optimistic update with rollback, repeat taps ignored
+- [x] Comment count on post cards; comments screen (`/posts/:postId/comments`) oldest first, loading / empty / error states, load more
+- [x] Comments and one level of replies with author names; authors delete their own (soft delete keeps replies)
+- [x] Anonymous posts stay anonymous; feed still never returns `author_id`
+- [x] Tests: vote rules, data mapping, voting controller, comments controller, feed and comments UI
+- [x] `dart format .`, `flutter analyze`, `flutter test`, `flutter build web` pass
+- [ ] **Owner:** run `20261128210000_post_engagement.sql` in the SQL editor
+- [ ] Live end-to-end voting/commenting — not verified by the agent (owner to try)
+- [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
+
 ## Backlog (needs product decisions — see PRODUCT_REQUIREMENTS.md open questions)
 - [ ] Student enrolment verification beyond institutional email (method not decided)
 - [ ] Profile editing (display name, avatar)
 - [ ] Admin tooling for institutions/domains
 - [ ] Post deletion, editing rules, reporting/moderation
-- [ ] Voting (reactions) on posts
 - [ ] University-filtered feed (`posts.institution_id` is stored)
-- [ ] Comments
+- [ ] Comment editing, comment reporting, rate limiting
 - [ ] Around You (location, status pins)
 - [ ] Pods (communities, group chat)
 - [ ] Profiles and badges

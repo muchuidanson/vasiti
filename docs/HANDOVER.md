@@ -1,8 +1,8 @@
 # Handover
 
-_Last updated: 2026-11-28 — end of Milestone 04._
+_Last updated: 2026-11-28 — end of Milestone 05._
 
-Repository: https://github.com/Mdanson-code/vasiti (private, branch `main`).
+Repository: https://github.com/fatmikeorg/vasiti (private, branch `main`).
 
 ## Current state
 - Runnable Flutter app with a four-tab navigation shell: **Home**, **Around
@@ -28,6 +28,15 @@ Repository: https://github.com/Mdanson-code/vasiti (private, branch `main`).
   `20261128200000_posts_and_media.sql` is **applied** (by the owner in the SQL
   editor; tables, RLS, functions, bucket and policies verified read-only on
   2026-11-28). Like M03, it is not tracked in `supabase_migrations`.
+- **Post engagement** (Milestone 05): votes, comments and one reply level via
+  `set_post_vote()`, `get_post_comments()`, `add_post_comment()`,
+  `delete_post_comment()`; totals come with `get_feed()`. The migration
+  `20261128210000_post_engagement.sql` is **not yet applied**; until the owner
+  runs it, the live feed keeps working but voting and comments return errors.
+  It replaces `get_feed()` with a superset of the M04 columns, so older app
+  builds keep working, and the M05 app shows zero totals until it is applied.
+- SQL tests: `supabase/tests/run_local.sh` applies all migrations to a throwaway
+  local PostgreSQL database with stub Supabase schemas and runs the tests.
 - Workflow: the owner runs new migrations in the SQL editor; agents commit the
   migration and send its full SQL for review.
 - Around You and Pods are placeholders.
@@ -41,7 +50,9 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 | `flutter pub get` | OK |
 | `dart format .` | OK |
 | `flutter analyze` | No issues |
-| `flutter test` | 49/49 passed |
+| `flutter test` | 82/82 passed |
+| All migrations + `post_engagement_test.sql` on local PostgreSQL (stub `auth`/`storage`) | OK |
+| Engagement migration on live project | **Not applied** (owner to run) |
 | Posts migration on local PostgreSQL 15 (stub `auth`/`storage`) | OK |
 | Migration on local PostgreSQL 15 (stub `auth` schema) | OK, RLS checked |
 | Live database: tables, RLS, trigger (rolled-back probe sign-ups) | OK |
@@ -63,11 +74,13 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
    `public.spatial_ref_sys` has RLS off. Not touched by Vasiti migrations.
 7. Upload progress is per file, not per byte (`supabase_flutter` has no upload
    progress callback). Files are read fully into memory before upload.
-8. No post deletion, reporting or rate limiting yet.
+8. No post deletion, comment editing, reporting or rate limiting yet.
 9. Supabase returns the same error for wrong and expired codes, so the app
    shows one combined "invalid or expired" message.
+10. Comment pages load with a "Load more" button; replies per comment are not
+    paginated (all live replies of a page's comments are returned).
 
 ## How to continue
 1. Read `AGENTS.md`, `docs/DEVELOPMENT_SOP.md`, `docs/ARCHITECTURE.md`.
 2. `flutter pub get && flutter test` to confirm a green baseline.
-3. Start the next approved milestone in `docs/TASKS.md` (none approved yet).
+3. Start the next approved milestone in `docs/TASKS.md` (M06 not approved yet).

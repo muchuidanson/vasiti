@@ -1,3 +1,7 @@
+import 'vote.dart';
+
+export 'vote.dart';
+
 enum MediaType { image, video }
 
 class PostMedia {
@@ -30,6 +34,8 @@ class Post {
     this.body,
     this.authorDisplayName,
     this.media = const [],
+    this.votes = VoteTally.none,
+    this.commentCount = 0,
   });
 
   final String id;
@@ -41,6 +47,24 @@ class Post {
   final String? authorDisplayName;
   final bool isMine;
   final List<PostMedia> media;
+  final VoteTally votes;
+  final int commentCount;
+
+  Post copyWith({
+    List<PostMedia>? media,
+    VoteTally? votes,
+    int? commentCount,
+  }) => Post(
+    id: id,
+    body: body,
+    isAnonymous: isAnonymous,
+    createdAt: createdAt,
+    authorDisplayName: authorDisplayName,
+    isMine: isMine,
+    media: media ?? this.media,
+    votes: votes ?? this.votes,
+    commentCount: commentCount ?? this.commentCount,
+  );
 }
 
 /// Keyset cursor: the last post of the previous page.

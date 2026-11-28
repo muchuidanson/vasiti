@@ -36,5 +36,12 @@
 | D-032 | 2026-11-28 | Private `post-media` bucket, random object paths, 1-hour signed URLs; signed-in users read attached media | No public URLs; paths do not reveal the uploader | Accepted |
 | D-033 | 2026-11-28 | Feed is global (all signed-in users); `posts.institution_id` stored for later filtering | Users without a matched institution must still post and read | Accepted |
 | D-034 | 2026-11-28 | Keyset pagination on `(created_at, id)`, 20 per page | Stable under inserts, uses `posts_feed_idx` | Accepted |
+| D-035 | 2026-11-28 | Votes and comments are written only through `security definer` RPCs (`set_post_vote`, `add_post_comment`, `delete_post_comment`) and read through `get_feed()` / `get_post_comments()`; tables allow own-row `select` only | Same model as D-030: actor is always `auth.uid()`; `author_id`/`user_id` never leave the database | Accepted (Milestone 05) |
+| D-036 | 2026-11-28 | `set_post_vote` takes the target state (`1`, `-1`, `0`) rather than a "toggle" | Idempotent, so retries and repeated taps can't flip a vote twice | Accepted |
+| D-037 | 2026-11-28 | Engagement totals are computed from indexed aggregates in `get_feed()`; no counter columns | Always consistent; per page cost is bounded (max 50 posts) | Accepted (revisit if feed latency grows) |
+| D-038 | 2026-11-28 | One reply level enforced in the database (trigger + composite FK for same-post parents) | Rules hold even for privileged writes, not only in Flutter | Accepted |
+| D-039 | 2026-11-28 | Deleting a comment is a soft delete; a deleted parent shows as "Comment deleted" while it has replies | Keeps other users' replies in context | Accepted |
+| D-040 | 2026-11-28 | `EngagementRepository` is a separate interface next to `PostsRepository` | Leaves M04 post code and its fakes unchanged | Accepted |
+| D-041 | 2026-11-28 | Comments always show the commenter's profile name; no anonymous comments and no "post author" badge | Avoids linking an anonymous post to its author | Accepted |
 
 New technologies or dependencies require approval and a new row here.

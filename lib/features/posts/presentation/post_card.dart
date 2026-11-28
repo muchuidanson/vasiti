@@ -29,9 +29,18 @@ String relativeTime(DateTime time, {DateTime? now}) {
 }
 
 class PostCard extends StatelessWidget {
-  const PostCard({super.key, required this.post});
+  const PostCard({
+    super.key,
+    required this.post,
+    this.onVote,
+    this.onOpenComments,
+  });
 
   final Post post;
+
+  /// Called with [Vote.up] or [Vote.down] when a vote button is tapped.
+  final ValueChanged<int>? onVote;
+  final VoidCallback? onOpenComments;
 
   @override
   Widget build(BuildContext context) {
@@ -78,9 +87,80 @@ class PostCard extends StatelessWidget {
               const SizedBox(height: 12),
               PostMediaView(media: post.media),
             ],
+            const SizedBox(height: 4),
+            EngagementBar(
+              post: post,
+              onVote: onVote,
+              onOpenComments: onOpenComments,
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class EngagementBar extends StatelessWidget {
+  const EngagementBar({
+    super.key,
+    required this.post,
+    this.onVote,
+    this.onOpenComments,
+  });
+
+  final Post post;
+  final ValueChanged<int>? onVote;
+  final VoidCallback? onOpenComments;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final votes = post.votes;
+    final active = theme.colorScheme.primary;
+
+    Widget voteButton(int value) {
+      final selected = votes.myVote == value;
+      final up = value == Vote.up;
+      return IconButton(
+        key: Key('${up ? 'upvote' : 'downvote'}-${post.id}'),
+        tooltip: selected
+            ? 'Remove ${up ? 'upvote' : 'downvote'}'
+            : (up ? 'Upvote' : 'Downvote'),
+        isSelected: selected,
+        color: selected ? active : null,
+        icon: Icon(up ? Icons.arrow_upward : Icons.arrow_downward),
+        onPressed: onVote == null ? null : () => onVote!(value),
+      );
+    }
+
+    return Row(
+      children: [
+        voteButton(Vote.up),
+        Semantics(
+          label: 'Score ${votes.score}',
+          excludeSemantics: true,
+          child: Text(
+            '${votes.score}',
+            key: Key('score-${post.id}'),
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: votes.myVote == Vote.none ? null : active,
+            ),
+          ),
+        ),
+        voteButton(Vote.down),
+        const SizedBox(width: 8),
+        TextButton.icon(
+          key: Key('comments-${post.id}'),
+          onPressed: onOpenComments,
+          icon: const Icon(Icons.mode_comment_outlined, size: 20),
+          label: Text(
+            '${post.commentCount}',
+            semanticsLabel: post.commentCount == 1
+                ? '1 comment'
+                : '${post.commentCount} comments',
+          ),
+        ),
+      ],
     );
   }
 }

@@ -266,7 +266,10 @@ class _PodInfoScreenState extends ConsumerState<PodInfoScreen> {
       key: Key('member-${member.id}'),
       leading: const CircleAvatar(child: Icon(Icons.person_outline)),
       title: Text(_name(member)),
-      subtitle: Text(podRoleLabel(member.role)),
+      subtitle: Text(
+        '${podRoleLabel(member.role)} · Joined '
+        '${MaterialLocalizations.of(context).formatMediumDate(member.joinedAt.toLocal())}',
+      ),
       trailing: canRemove || canChangeRole
           ? PopupMenuButton<_MemberAction>(
               key: Key('member-menu-${member.id}'),

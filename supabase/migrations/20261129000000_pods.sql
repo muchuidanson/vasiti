@@ -152,8 +152,17 @@ as $$
   where m.pod_id = p_pod_id and m.removed_at is null
 $$;
 
--- Size limit: 500 current members. Locks the pod row so concurrent joins and
--- invite acceptances are serialised; holds even for privileged writes.
+-- Lock order for every function that changes memberships or invites:
+--   1. the pod row (select ... for no key update),
+--   2. membership rows,
+--   3. invite rows.
+-- Taking the pod row first serialises all membership changes in a pod, so
+-- overlapping operations queue instead of deadlocking. `for no key update`
+-- does not block foreign-key checks, so message sends are not held up.
+
+-- Size limit: 500 current members. Re-locks the pod row (a no-op when the
+-- calling function already holds it) so the limit also holds for privileged
+-- writes that bypass the functions.
 create function public.pod_members_enforce_limit()
 returns trigger
 language plpgsql
@@ -167,7 +176,7 @@ begin
   if tg_op = 'UPDATE' and old.removed_at is null then
     return new;
   end if;
-  perform 1 from public.pods where id = new.pod_id for update;
+  perform 1 from public.pods where id = new.pod_id for no key update;
   if (select count(*) from public.pod_members m
       where m.pod_id = new.pod_id and m.removed_at is null and m.id <> new.id) >= 500 then
     raise exception 'pod_full' using errcode = '23514';
@@ -413,11 +422,12 @@ begin
   if uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
-  select * into p from public.pods where id = p_pod_id for update;
+  select * into p from public.pods where id = p_pod_id for no key update;
   if not found or (p.visibility <> 'public' and public.pod_role(p_pod_id, uid) is null) then
     raise exception 'pod_not_found' using errcode = 'P0002';
   end if;
-  select * into m from public.pod_members where pod_id = p_pod_id and user_id = uid;
+  select * into m from public.pod_members
+  where pod_id = p_pod_id and user_id = uid for update;
   if found and m.removed_at is null then
     return;
   end if;
@@ -445,6 +455,7 @@ begin
   if uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
+  perform 1 from public.pods where id = p_pod_id for no key update;
   my_role := public.pod_role(p_pod_id, uid);
   if my_role is null then
     return;
@@ -500,10 +511,17 @@ declare
   uid uuid := auth.uid();
   target public.pod_members;
   my_role text;
+  target_pod uuid;
 begin
   if uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
+  -- pod_id never changes, so it can be read before taking the pod lock.
+  select pod_id into target_pod from public.pod_members where id = p_member_id;
+  if not found then
+    raise exception 'member_not_found' using errcode = 'P0002';
+  end if;
+  perform 1 from public.pods where id = target_pod for no key update;
   select * into target from public.pod_members
   where id = p_member_id and removed_at is null for update;
   if not found then
@@ -533,6 +551,7 @@ declare
   uid uuid := auth.uid();
   target public.pod_members;
   my_role text;
+  target_pod uuid;
 begin
   if uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
@@ -540,6 +559,12 @@ begin
   if p_role is null or p_role not in ('admin', 'member') then
     raise exception 'invalid_role' using errcode = '22023';
   end if;
+  -- pod_id never changes, so it can be read before taking the pod lock.
+  select pod_id into target_pod from public.pod_members where id = p_member_id;
+  if not found then
+    raise exception 'member_not_found' using errcode = 'P0002';
+  end if;
+  perform 1 from public.pods where id = target_pod for no key update;
   select * into target from public.pod_members
   where id = p_member_id and removed_at is null for update;
   if not found then
@@ -601,6 +626,7 @@ begin
   if uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
+  perform 1 from public.pods where id = p_pod_id for no key update;
   my_role := public.pod_role(p_pod_id, uid);
   if my_role is null then
     raise exception 'not_pod_member' using errcode = '42501';
@@ -635,6 +661,7 @@ begin
   if uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
+  perform 1 from public.pods where id = p_pod_id for no key update;
   my_role := public.pod_role(p_pod_id, uid);
   if my_role is null then
     raise exception 'not_pod_member' using errcode = '42501';
@@ -692,18 +719,27 @@ set search_path = ''
 as $$
 declare
   uid uuid := auth.uid();
+  inv_pod uuid;
   inv public.pod_invites;
 begin
   if uid is null then
     raise exception 'not_authenticated' using errcode = '42501';
   end if;
+  -- pod_id never changes, so it can be read before taking the pod lock.
+  select pod_id into inv_pod from public.pod_invites
+  where id = p_invite_id and invitee_id = uid;
+  if not found then
+    raise exception 'invite_not_found' using errcode = 'P0002';
+  end if;
+  perform 1 from public.pods where id = inv_pod for no key update;
+  perform 1 from public.pod_members
+  where pod_id = inv_pod and user_id = uid for update;
   select * into inv from public.pod_invites
-  where id = p_invite_id and invitee_id = uid and status = 'pending' for update;
+  where id = p_invite_id and status = 'pending' for update;
   if not found then
     raise exception 'invite_not_found' using errcode = 'P0002';
   end if;
   if coalesce(p_accept, false) then
-    perform 1 from public.pods where id = inv.pod_id for update;
     insert into public.pod_members (pod_id, user_id, role)
     values (inv.pod_id, uid, 'member')
     on conflict (pod_id, user_id) do update

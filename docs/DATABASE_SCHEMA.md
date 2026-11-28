@@ -248,6 +248,11 @@ At most one pending invite per person per pod.
   pods they still belong to, and pods they belong to.
 - Helpers: `pod_role()`, `pod_member_count()`, `pod_user_for_email()` (not
   executable by clients), `is_pod_member()`, `can_receive_pod_topic()`.
+- Lock order (D-057): `join_pod`, `leave_pod`, `remove_pod_member`,
+  `set_pod_member_role`, `invite_to_pod`, `revoke_pod_invite` and
+  `respond_to_pod_invite` lock the pod row (`for no key update`) first, then
+  membership rows, then invite rows. SQL tests check this order and run
+  overlapping operations in parallel sessions.
 - Realtime: triggers `pod_messages_broadcast` and `pod_members_broadcast`; policy
   "Pod members can receive pod updates" on `realtime.messages`.
 

@@ -17,7 +17,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
   `PodChatController`, `DiscoverPodsController`, `PodActions`.
 - Migration `20261129000000_pods.sql` (not applied to live); SQL tests
   `supabase/tests/pods_test.sql` (RLS, roles, invites, removal, Realtime policy, limit,
-  concurrent joins via `dblink`).
+  concurrent joins via `dblink`), plus lock-order and overlapping-operation tests (accept/join/
+  remove/leave/role change/revoke/decline) proving a single pod → membership → invite lock order.
 - Tests: `test/pods_test.dart`, `test/support/fake_pods_repository.dart` (144 tests total).
 
 ### Changed

@@ -399,7 +399,7 @@ select podt.check(
 -- Size limit (500) ------------------------------------------------------------------
 insert into auth.users (id, email, email_confirmed_at)
 select ('10000000-0000-0000-0000-' || lpad(g::text, 12, '0'))::uuid, 'bulk' || g || '@example.com', now()
-from generate_series(1, 1000) g;
+from generate_series(1, 1100) g;
 
 -- Chess Club: owner + 498 bulk members = 499, plus Mia = 500 once she rejoins below.
 select podt.act_as('00000000-0000-0000-0000-0000000000a3');
@@ -495,6 +495,254 @@ select podt.check(
 select podt.check(
   (select count(*) = 500 from public.pod_members where pod_id = podt.id('race') and removed_at is null),
   'concurrent joins never exceed 500 members');
+
+-- Lock order: pod row -> membership rows -> invite rows ----------------------------
+-- Helpers for the remaining concurrency tests.
+create function podt.connect(conn text) returns void language plpgsql as $$
+begin
+  begin
+    perform podt.dblink_connect(conn, format('dbname=%s user=%s', current_database(), session_user));
+  exception when others then
+    perform podt.dblink_connect(conn, format('dbname=%s user=postgres', current_database()));
+  end;
+end;
+$$;
+
+-- Opens a session acting as user number n (10000000-...-n) and returns its pid.
+create function podt.open_as(conn text, n int) returns int language plpgsql as $$
+declare
+  pid int;
+begin
+  perform podt.connect(conn);
+  perform podt.dblink_exec(conn, 'set role authenticated');
+  perform podt.dblink_exec(conn, format('set request.jwt.claim.sub = %L', podt.bulk(n)));
+  select t.p into pid from podt.dblink(conn, 'select pg_backend_pid()') as t(p int);
+  return pid;
+end;
+$$;
+
+create function podt.bulk(n int) returns uuid language sql immutable as $$
+  select ('10000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
+$$;
+
+-- Runs any statement and reports 'ok' or the error message.
+create function podt.try(stmt text) returns text language plpgsql as $$
+begin
+  execute stmt;
+  return 'ok';
+exception when others then
+  return sqlerrm;
+end;
+$$;
+
+-- True when the row can be locked right now (nobody else holds it).
+create function podt.row_free(tbl text, row_id uuid) returns boolean language plpgsql as $$
+begin
+  execute format('select 1 from public.%I where id = $1 for update nowait', tbl) using row_id;
+  return true;
+exception when lock_not_available then
+  return false;
+end;
+$$;
+
+create function podt.member_id(p uuid, n int) returns uuid language sql stable as $$
+  select id from public.pod_members where pod_id = p and user_id = podt.bulk(n)
+$$;
+create function podt.invite_id(p uuid, n int) returns uuid language sql stable as $$
+  select id from public.pod_invites where pod_id = p and invitee_id = podt.bulk(n) and status = 'pending'
+$$;
+grant execute on all functions in schema podt to anon, authenticated;
+
+-- A holder session locks the pod row; the operation runs in a second session.
+-- With the right order the operation waits on the pod before touching any
+-- membership or invite row, so those rows are still free while it waits.
+create function podt.check_lock_order(
+  label text, p uuid, actor int, stmt text, member_row uuid, invite_row uuid
+) returns void language plpgsql as $$
+declare
+  op_pid int;
+  waiting boolean;
+  free boolean := true;
+  result text;
+begin
+  perform podt.connect('holder');
+  perform podt.dblink_exec('holder', 'begin');
+  perform 1 from podt.dblink('holder',
+    format('select 1 from public.pods where id = %L for no key update', p)) as t(x int);
+  op_pid := podt.open_as('op', actor);
+  perform podt.dblink_send_query('op', format('select podt.try(%L)', stmt));
+  perform pg_sleep(0.3);
+  select wait_event_type = 'Lock' into waiting from pg_stat_activity where pid = op_pid;
+  if member_row is not null then
+    select t.f into free from podt.dblink('holder',
+      format('select podt.row_free(%L, %L)', 'pod_members', member_row)) as t(f boolean);
+  end if;
+  if free and invite_row is not null then
+    select t.f into free from podt.dblink('holder',
+      format('select podt.row_free(%L, %L)', 'pod_invites', invite_row)) as t(f boolean);
+  end if;
+  perform podt.dblink_exec('holder', 'commit');
+  select r into result from podt.dblink_get_result('op') as t(r text);
+  perform podt.dblink_disconnect('op');
+  perform podt.dblink_disconnect('holder');
+  perform podt.check(waiting is true, label || ': waits on the pod row');
+  perform podt.check(free, label || ': has not locked membership/invite rows before the pod');
+  perform podt.check(result = 'ok', label || ': succeeds once the pod is free (got ' || result || ')');
+end;
+$$;
+
+-- Fixture pod 'Locks', owned by user 1003; 1004-1007 are members, 1008-1011 invited.
+select podt.act_as(podt.bulk(1003));
+insert into podt.ids values ('locks', public.create_pod('Locks', null, 'public'));
+reset role;
+insert into public.pod_members (pod_id, user_id)
+select podt.id('locks'), podt.bulk(g) from generate_series(1004, 1007) g;
+insert into public.pod_invites (pod_id, invitee_id, invited_by)
+select podt.id('locks'), podt.bulk(g), podt.bulk(1003) from generate_series(1008, 1011) g;
+
+select podt.check_lock_order('remove_pod_member', podt.id('locks'), 1003,
+  format('select public.remove_pod_member(%L)', podt.member_id(podt.id('locks'), 1004)),
+  podt.member_id(podt.id('locks'), 1004), null);
+select podt.check_lock_order('set_pod_member_role', podt.id('locks'), 1003,
+  format('select public.set_pod_member_role(%L, %L)', podt.member_id(podt.id('locks'), 1005), 'admin'),
+  podt.member_id(podt.id('locks'), 1005), null);
+select podt.check_lock_order('leave_pod', podt.id('locks'), 1006,
+  format('select public.leave_pod(%L)', podt.id('locks')),
+  podt.member_id(podt.id('locks'), 1006), null);
+select podt.check_lock_order('respond_to_pod_invite (accept)', podt.id('locks'), 1008,
+  format('select public.respond_to_pod_invite(%L, true)', podt.invite_id(podt.id('locks'), 1008)),
+  null, podt.invite_id(podt.id('locks'), 1008));
+select podt.check_lock_order('respond_to_pod_invite (decline)', podt.id('locks'), 1009,
+  format('select public.respond_to_pod_invite(%L, false)', podt.invite_id(podt.id('locks'), 1009)),
+  null, podt.invite_id(podt.id('locks'), 1009));
+select podt.check_lock_order('join_pod (with pending invite)', podt.id('locks'), 1010,
+  format('select public.join_pod(%L)', podt.id('locks')),
+  null, podt.invite_id(podt.id('locks'), 1010));
+select podt.check_lock_order('revoke_pod_invite', podt.id('locks'), 1003,
+  format('select public.revoke_pod_invite(%L, %L)', podt.id('locks'), 'bulk1011@example.com'),
+  null, podt.invite_id(podt.id('locks'), 1011));
+select podt.check_lock_order('invite_to_pod', podt.id('locks'), 1003,
+  format('select public.invite_to_pod(%L, %L)', podt.id('locks'), 'bulk1012@example.com'),
+  podt.member_id(podt.id('locks'), 1007), null);
+
+select podt.check(
+  (select removed_at is not null from public.pod_members where id = podt.member_id(podt.id('locks'), 1004))
+  and (select role = 'admin' from public.pod_members where id = podt.member_id(podt.id('locks'), 1005))
+  and podt.member_id(podt.id('locks'), 1006) is null
+  and podt.member_id(podt.id('locks'), 1008) is not null
+  and podt.member_id(podt.id('locks'), 1009) is null
+  and podt.member_id(podt.id('locks'), 1010) is not null
+  and podt.invite_id(podt.id('locks'), 1010) is null
+  and podt.invite_id(podt.id('locks'), 1011) is null
+  and podt.invite_id(podt.id('locks'), 1012) is not null,
+  'lock-order operations all took effect');
+
+-- Overlapping operations: runs each (actor, statement) in its own session at once.
+create table podt.overlap_results (label text, result text);
+create function podt.run_overlap(p uuid, ops text[][]) returns void language plpgsql as $$
+declare
+  i int;
+begin
+  truncate podt.overlap_results;
+  perform podt.connect('holder');
+  perform podt.dblink_exec('holder', 'begin');
+  perform 1 from podt.dblink('holder',
+    format('select 1 from public.pods where id = %L for no key update', p)) as t(x int);
+  for i in 1..array_length(ops, 1) loop
+    perform podt.open_as('ov' || i, ops[i][2]::int);
+    perform podt.dblink_send_query('ov' || i, format('select podt.try(%L)', ops[i][3]));
+  end loop;
+  perform pg_sleep(0.3);
+  perform podt.dblink_exec('holder', 'commit');
+  perform podt.dblink_disconnect('holder');
+  for i in 1..array_length(ops, 1) loop
+    insert into podt.overlap_results
+    select ops[i][1], r from podt.dblink_get_result('ov' || i) as t(r text);
+    perform podt.dblink_disconnect('ov' || i);
+  end loop;
+end;
+$$;
+
+-- 1. Invite acceptances and joins race for the last 2 places (498 members).
+select podt.act_as(podt.bulk(1020));
+insert into podt.ids values ('crowd', public.create_pod('Crowd', null, 'public'));
+reset role;
+insert into public.pod_members (pod_id, user_id)
+select podt.id('crowd'), podt.bulk(g) from generate_series(1, 497) g;
+insert into public.pod_invites (pod_id, invitee_id, invited_by)
+select podt.id('crowd'), podt.bulk(g), podt.bulk(1020) from generate_series(1021, 1023) g;
+select podt.run_overlap(podt.id('crowd'), array[
+  ['accept', '1021', format('select public.respond_to_pod_invite(%L, true)', podt.invite_id(podt.id('crowd'), 1021))],
+  ['join', '1024', format('select public.join_pod(%L)', podt.id('crowd'))],
+  ['accept', '1022', format('select public.respond_to_pod_invite(%L, true)', podt.invite_id(podt.id('crowd'), 1022))],
+  ['join', '1025', format('select public.join_pod(%L)', podt.id('crowd'))],
+  ['accept', '1023', format('select public.respond_to_pod_invite(%L, true)', podt.invite_id(podt.id('crowd'), 1023))],
+  ['join', '1026', format('select public.join_pod(%L)', podt.id('crowd'))]
+]);
+select podt.check(
+  (select count(*) filter (where result = 'ok') = 2 and count(*) filter (where result = 'pod_full') = 4
+   from podt.overlap_results),
+  'overlapping accepts and joins: exactly 2 succeed, the rest get pod_full, no deadlock');
+select podt.check(public.pod_member_count(podt.id('crowd')) = 500,
+  'overlapping accepts and joins stop at 500 members');
+select podt.check(
+  (select count(*) from public.pod_invites where pod_id = podt.id('crowd') and status = 'pending')
+  = (select count(*) from podt.overlap_results where label = 'accept' and result = 'pod_full'),
+  'invites rejected with pod_full stay pending; accepted ones do not');
+
+-- 2. A full pod (500): removals, a leave, a role change, a revoke and a decline
+--    overlap with an acceptance, a join and a second remove of the same member.
+select podt.act_as(podt.bulk(1030));
+insert into podt.ids values ('busy', public.create_pod('Busy', null, 'public'));
+reset role;
+insert into public.pod_members (pod_id, user_id, role) values (podt.id('busy'), podt.bulk(1031), 'admin');
+insert into public.pod_members (pod_id, user_id)
+select podt.id('busy'), podt.bulk(g) from generate_series(1032, 1035) g;
+insert into public.pod_members (pod_id, user_id)
+select podt.id('busy'), podt.bulk(g) from generate_series(501, 994) g;
+insert into public.pod_invites (pod_id, invitee_id, invited_by)
+select podt.id('busy'), podt.bulk(g), podt.bulk(1030) from generate_series(1036, 1038) g;
+select podt.check(public.pod_member_count(podt.id('busy')) = 500, 'busy pod starts full');
+select podt.run_overlap(podt.id('busy'), array[
+  ['accept', '1036', format('select public.respond_to_pod_invite(%L, true)', podt.invite_id(podt.id('busy'), 1036))],
+  ['remove', '1030', format('select public.remove_pod_member(%L)', podt.member_id(podt.id('busy'), 1032))],
+  ['join', '1039', format('select public.join_pod(%L)', podt.id('busy'))],
+  ['remove', '1031', format('select public.remove_pod_member(%L)', podt.member_id(podt.id('busy'), 1033))],
+  ['remove-again', '1031', format('select public.remove_pod_member(%L)', podt.member_id(podt.id('busy'), 1032))],
+  ['leave', '1034', format('select public.leave_pod(%L)', podt.id('busy'))],
+  ['promote', '1030', format('select public.set_pod_member_role(%L, %L)', podt.member_id(podt.id('busy'), 1035), 'admin')],
+  ['revoke', '1030', format('select public.revoke_pod_invite(%L, %L)', podt.id('busy'), 'bulk1037@example.com')],
+  ['decline', '1038', format('select public.respond_to_pod_invite(%L, false)', podt.invite_id(podt.id('busy'), 1038))]
+]);
+select podt.check(
+  not exists (select 1 from podt.overlap_results where result ilike '%deadlock%'),
+  'overlapping membership operations never deadlock');
+select podt.check(
+  (select bool_and(result = 'ok') from podt.overlap_results
+   where label in ('remove', 'leave', 'promote', 'revoke', 'decline')),
+  'overlapping removals, leave, role change, revoke and decline all succeed');
+select podt.check(
+  (select result in ('ok', 'member_not_found') from podt.overlap_results where label = 'remove-again'),
+  'a second removal of the same member is ok or member_not_found');
+select podt.check(
+  (select bool_and(result in ('ok', 'pod_full')) from podt.overlap_results where label in ('accept', 'join')),
+  'overlapping accept and join succeed or get pod_full');
+select podt.check(
+  public.pod_member_count(podt.id('busy')) =
+    497 + (select count(*) from podt.overlap_results where label in ('accept', 'join') and result = 'ok')
+  and public.pod_member_count(podt.id('busy')) <= 500,
+  'member count matches the operations and never exceeds 500');
+select podt.check(
+  (select count(*) = 2 from public.pod_members
+   where pod_id = podt.id('busy') and removed_at is not null
+     and user_id in (podt.bulk(1032), podt.bulk(1033)))
+  and podt.member_id(podt.id('busy'), 1034) is null
+  and (select role = 'admin' from public.pod_members where id = podt.member_id(podt.id('busy'), 1035))
+  and podt.invite_id(podt.id('busy'), 1037) is null
+  and podt.invite_id(podt.id('busy'), 1038) is null
+  and (select count(*) = 1 from public.pod_members
+       where pod_id = podt.id('busy') and role = 'owner' and user_id = podt.bulk(1030)),
+  'overlapping operations leave consistent state and one owner');
 
 select 'pods_test: all assertions passed' as result \gset
 \echo :result

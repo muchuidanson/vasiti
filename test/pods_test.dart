@@ -528,13 +528,21 @@ void main() {
       await expectLater(repo.fetchMessages(pod), throwsA(isA<PodFailure>()));
     });
 
-    test('resync merges the latest page', () async {
+    test('resync reloads from the newest page without gaps', () async {
       await load();
-      repo.seedMessage(pod, 'owner-1', 'missed');
+      await ctl().loadMore();
+      expect(state().messages, hasLength(60));
+      for (var i = 0; i < 55; i++) {
+        repo.seedMessage(pod, 'owner-1', 'n$i');
+      }
       repo.emit(pod, const PodResync());
       await pumpEventQueue();
-      expect(state().messages.first.body, 'missed');
-      expect(state().messages, hasLength(51));
+      expect(state().messages, hasLength(50));
+      expect(state().messages.first.body, 'n54');
+      expect(state().hasMore, isTrue);
+      await ctl().loadMore();
+      final bodies = state().messages.map((m) => m.body).toList();
+      expect(bodies.sublist(50, 56), ['n4', 'n3', 'n2', 'n1', 'n0', 'm59']);
     });
   });
 
@@ -678,7 +686,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Make admin'));
       await tester.pumpAndSettle();
-      expect(find.text('Admin'), findsOneWidget);
+      expect(find.textContaining('Admin · Joined'), findsOneWidget);
 
       await tester.ensureVisible(find.byKey(const Key('member-menu-m-4')));
       await tester.tap(find.byKey(const Key('member-menu-m-4')));

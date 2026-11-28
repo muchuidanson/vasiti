@@ -122,26 +122,14 @@ class PodChatController extends AsyncNotifier<PodChatState> {
   }
 
   Future<void> _resync() async {
-    final current = state.value;
-    if (current == null) return;
-    final page = await _repo.fetchMessages(podId, limit: pageSize);
+    if (state.value == null) return;
+    final fresh = await _page(null);
     if (!ref.mounted) return;
-    final latest = state.value ?? current;
-    final byId = {
-      for (final m in latest.messages)
-        if (!m.isPending) m.id: m,
-    };
-    for (final m in page) {
-      byId[m.id] = m;
-    }
+    final pending = (state.value?.messages ?? const <PodMessage>[]).where(
+      (m) => m.isPending,
+    );
     state = AsyncData(
-      latest.copyWith(
-        messages: [
-          ...latest.messages.where((m) => m.isPending),
-          ..._sorted(byId.values),
-        ],
-        loadMoreFailure: latest.loadMoreFailure,
-      ),
+      fresh.copyWith(messages: [...pending, ...fresh.messages]),
     );
   }
 

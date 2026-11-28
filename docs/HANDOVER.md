@@ -8,8 +8,8 @@ Transferred from `fatmikeorg/vasiti` with full history; update old clones with
 
 ## Current state
 - Runnable Flutter app with a four-tab navigation shell: **Home**, **Around
-  You**, **Pods**, **Me** (GoRouter `StatefulShellRoute.indexedStack`). Each tab
-  is a placeholder screen. See "Navigation" in `ARCHITECTURE.md`.
+  You**, **Pods**, **Me** (GoRouter `StatefulShellRoute.indexedStack`). All four
+  tabs have real screens. See "Navigation" in `ARCHITECTURE.md`.
 - Bottom `NavigationBar` on phones, `NavigationRail` at ≥ 600 dp width.
 - Riverpod, GoRouter and a Material 3 theme are wired up.
 - **Email OTP authentication** (Milestone 03): splash → sign-in → verify code →
@@ -104,5 +104,23 @@ I. Activities have no attendance/RSVP, search, filters or marker clustering;
 ## How to continue
 1. Read `AGENTS.md`, `docs/DEVELOPMENT_SOP.md`, `docs/ARCHITECTURE.md`.
 2. `flutter pub get && flutter test` to confirm a green baseline.
-3. M07: after owner review, run `supabase/migrations/20261129000000_pods.sql`
-   in the SQL editor, then merge the PR. Next milestone needs approval.
+3. M07: after owner review, deploy the migration (below), then merge PR #1.
+   The next milestone needs approval.
+
+## Deploying the M07 migration (owner)
+1. Read-only pre-check in the SQL editor (all four must be non-null, and
+   `pods` must be null):
+   `select to_regclass('public.profiles'), to_regclass('public.post_votes'),
+   to_regclass('public.activities'), to_regprocedure('realtime.send(jsonb,text,text,boolean)'),
+   to_regclass('public.pods');`
+2. Paste the whole of `supabase/migrations/20261129000000_pods.sql` into a new
+   SQL editor query and run it once. Do not use `supabase db push`.
+3. Read-only post-check: `select count(*) from pg_proc where proname in
+   ('create_pod','join_pod','respond_to_pod_invite','get_pod_messages');`
+   → 4, and `select relrowsecurity from pg_class where relname in
+   ('pods','pod_members','pod_invites','pod_messages');` → 4 × true.
+4. Smoke test in the app with two accounts: create a private pod, invite the
+   other account by email, accept, chat both ways, remove the member.
+5. Rollback (only if needed, destroys all pod data): drop the four tables
+   with `cascade`, then the `public.pod_*`/`*_pod*` functions and the policy
+   "Pod members can receive pod updates" on `realtime.messages`.

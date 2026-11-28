@@ -12,6 +12,9 @@ import '../features/around_you/presentation/activity_details_screen.dart';
 import '../features/around_you/presentation/activity_form_screen.dart';
 import '../features/around_you/presentation/around_you_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/pods/presentation/pod_chat_screen.dart';
+import '../features/pods/presentation/pod_form_screen.dart';
+import '../features/pods/presentation/pod_info_screen.dart';
 import '../features/pods/presentation/pods_screen.dart';
 import '../features/posts/presentation/comments_screen.dart';
 import '../features/posts/presentation/create_post_screen.dart';
@@ -30,6 +33,10 @@ abstract final class AppRoutes {
   static const postCommentsPath = '/posts/:postId/comments';
   static const createActivityPath = '/activities/new';
   static const activityDetailsPath = '/activities/:activityId';
+  static const createPodPath = '/pods/new';
+  static const podChatPath = '/pods/:podId';
+  static const podInfoPath = '/pods/:podId/info';
+  static const editPodPath = '/pods/:podId/edit';
 
   static const splash = 'splash';
   static const signIn = 'signIn';
@@ -43,6 +50,10 @@ abstract final class AppRoutes {
   static const createActivity = 'createActivity';
   static const activityDetails = 'activityDetails';
   static const editActivity = 'editActivity';
+  static const createPod = 'createPod';
+  static const podChat = 'podChat';
+  static const podInfo = 'podInfo';
+  static const editPod = 'editPod';
 }
 
 /// Decides where to send the user for [location] given [status].
@@ -165,6 +176,35 @@ GoRouter createRouter({
                 name: AppRoutes.pods,
                 path: AppRoutes.podsPath,
                 builder: (context, state) => const PodsScreen(),
+                routes: [
+                  GoRoute(
+                    name: AppRoutes.createPod,
+                    path: 'new',
+                    builder: (context, state) => const PodFormScreen(),
+                  ),
+                  GoRoute(
+                    name: AppRoutes.podChat,
+                    path: ':podId',
+                    builder: (context, state) =>
+                        PodChatScreen(podId: state.pathParameters['podId']!),
+                    routes: [
+                      GoRoute(
+                        name: AppRoutes.podInfo,
+                        path: 'info',
+                        builder: (context, state) => PodInfoScreen(
+                          podId: state.pathParameters['podId']!,
+                        ),
+                      ),
+                      GoRoute(
+                        name: AppRoutes.editPod,
+                        path: 'edit',
+                        builder: (context, state) => PodFormScreen(
+                          podId: state.pathParameters['podId']!,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

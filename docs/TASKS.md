@@ -3,7 +3,7 @@
 Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 
 ## Milestone 01 — Project Foundation
-- [x] Connect workspace to GitHub repo `Mdanson-code/vasiti`, branch `main`
+- [x] Connect workspace to GitHub repo `muchuidanson/vasiti (originally Mdanson-code/vasiti)`, branch `main`
 - [x] Repository visibility set to **private** (changed by owner)
 - [x] Inspect toolchain (Flutter 3.50.1 / Dart 3.14.0)
 - [x] Create Flutter app in repo root (`vasiti`, display name "Vasiti", Android/iOS/web)
@@ -94,6 +94,16 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [ ] Live end-to-end activities and Realtime — not verified by the agent (owner to try)
 - [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
 
+## Milestone 07 — Pods v1
+- [x] Migration `20261129000000_pods.sql`: `pods`, `pod_members`, `pod_invites`,
+      `pod_messages`, RLS, security-definer RPCs, Realtime policy (not applied to live)
+- [x] Public/private pods, roles, join/leave, invites by email, moderation, 500 limit
+- [x] Text chat with live updates on private topic `pod:<pod_id>`
+- [x] `features/pods` domain/data/presentation, routes inside the Pods tab
+- [x] SQL tests `pods_test.sql`; Flutter tests `pods_test.dart`
+- [x] Docs updated; feature branch `feature/m07-pods` + PR
+- [ ] Owner: review and run the migration in the SQL editor, then merge
+
 ## Backlog (needs product decisions — see PRODUCT_REQUIREMENTS.md open questions)
 - [ ] Student enrolment verification beyond institutional email (method not decided)
 - [ ] Profile editing (display name, avatar)
@@ -102,7 +112,7 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [ ] University-filtered feed (`posts.institution_id` is stored)
 - [ ] Comment editing, comment reporting, rate limiting
 - [ ] Around You: attendance/RSVP, activity search and filters, marker clustering
-- [ ] Pods (communities, group chat)
+- [ ] Pods v2: ownership transfer, deletion, attachments, unread counts, notifications
 - [ ] Profiles and badges
 - [ ] Notifications
 - [ ] Brand design system, app icon, splash

@@ -1,8 +1,10 @@
 # Handover
 
-_Last updated: 2026-11-28 — end of Milestone 06._
+_Last updated: 2026-11-29 — Milestone 07 (Pods) on branch `feature/m07-pods`, PR open, not merged._
 
-Repository: https://github.com/fatmikeorg/vasiti (private, branch `main`).
+Repository: https://github.com/muchuidanson/vasiti (private, default branch `main`).
+Transferred from `fatmikeorg/vasiti` with full history; update old clones with
+`git remote set-url origin https://github.com/muchuidanson/vasiti.git`.
 
 ## Current state
 - Runnable Flutter app with a four-tab navigation shell: **Home**, **Around
@@ -31,22 +33,24 @@ Repository: https://github.com/fatmikeorg/vasiti (private, branch `main`).
 - **Post engagement** (Milestone 05): votes, comments and one reply level via
   `set_post_vote()`, `get_post_comments()`, `add_post_comment()`,
   `delete_post_comment()`; totals come with `get_feed()`. The migration
-  `20261128210000_post_engagement.sql` is **not yet applied**; until the owner
-  runs it, the live feed keeps working but voting and comments return errors.
-  It replaces `get_feed()` with a superset of the M04 columns, so older app
-  builds keep working, and the M05 app shows zero totals until it is applied.
+  `20261128210000_post_engagement.sql` is **applied** (confirmed by the owner).
 - **Around You activity map** (Milestone 06): `flutter_map` with markers for
   upcoming and live activities, create/edit/cancel, live updates over the
   private Realtime topic `activities`. The migration
-  `20261128220000_activities.sql` is **not yet applied**; until it is, Around
-  You shows an error card. Map tiles come from `MAP_TILE_URL` (default:
+  `20261128220000_activities.sql` is **applied** (confirmed by the owner). Map tiles come from `MAP_TILE_URL` (default:
   OpenStreetMap's free servers, light use only — switch before launch).
   Location is optional and read once on request.
 - SQL tests: `supabase/tests/run_local.sh` applies all migrations to a throwaway
   local PostgreSQL database with stub Supabase schemas and runs the tests.
 - Workflow: the owner runs new migrations in the SQL editor; agents commit the
   migration and send its full SQL for review.
-- Around You and Pods are placeholders.
+- **Pods** (Milestone 07): public and private pods, owner/admin/member roles,
+  join/leave, email invites to registered accounts, text chat with live
+  updates on the private Realtime topic `pod:<pod_id>`, moderation, 500-member
+  limit. Routes `/pods/new`, `/pods/:podId`, `/pods/:podId/info`,
+  `/pods/:podId/edit`. The migration `20261129000000_pods.sql` is **not
+  applied** — the owner reviews and runs it in the SQL editor after the PR is
+  approved. Until then the Pods tab shows an error state.
 
 ## Toolchain used
 Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
@@ -57,9 +61,10 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 | `flutter pub get` | OK |
 | `dart format .` | OK |
 | `flutter analyze` | No issues |
-| `flutter test` | 82/82 passed |
-| All migrations + `post_engagement_test.sql` on local PostgreSQL (stub `auth`/`storage`) | OK |
-| Engagement migration on live project | **Not applied** (owner to run) |
+| `flutter test` | 144/144 passed |
+| All 6 migrations + `activities_test.sql`, `pods_test.sql`, `post_engagement_test.sql` on local PostgreSQL 16 (stub `auth`/`storage`/`realtime`, `dblink` for the concurrent-join test) | OK |
+| Pods migration on live project | **Not applied** (owner to run after review) |
+| Engagement and activities migrations on live project | Applied (owner) |
 | Posts migration on local PostgreSQL 15 (stub `auth`/`storage`) | OK |
 | Migration on local PostgreSQL 15 (stub `auth` schema) | OK, RLS checked |
 | Live database: tables, RLS, trigger (rolled-back probe sign-ups) | OK |
@@ -87,9 +92,17 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 I. Activities have no attendance/RSVP, search, filters or marker clustering;
     the map loads at most 100 activities per view.
 12. Realtime broadcast needs `realtime.send` (present on current Supabase
-    projects). Live activity updates are unverified against the live project.
+    projects). Live activity and pod updates are unverified against the live project.
+13. Pods v1 has no ownership transfer, pod deletion, invite links, attachments,
+    message editing, reactions, read receipts, typing indicators, unread counts,
+    push notifications, reporting or rate limiting (out of scope).
+14. A removed member's open Realtime channel may keep receiving `{id, op}`
+    hints until Realtime re-checks the policy, but every reload goes through
+    `get_pod_messages()`, which rejects non-members, so no content leaks.
+15. `main` has no branch protection and there are no CI workflows.
 
 ## How to continue
 1. Read `AGENTS.md`, `docs/DEVELOPMENT_SOP.md`, `docs/ARCHITECTURE.md`.
 2. `flutter pub get && flutter test` to confirm a green baseline.
-3. Start the next approved milestone in `docs/TASKS.md` (M06 not approved yet).
+3. M07: after owner review, run `supabase/migrations/20261129000000_pods.sql`
+   in the SQL editor, then merge the PR. Next milestone needs approval.

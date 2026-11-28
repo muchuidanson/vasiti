@@ -5,6 +5,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — Milestone 07: Pods v1
+- Public and private pods with owner/admin/member roles, join/leave, email invites to
+  registered accounts (generic response), text chat with live updates, member removal,
+  role changes, message deletion, and a 500-member limit.
+- `PodsScreen` (invites, my pods, discover with search and paging), `PodFormScreen`
+  (`/pods/new`, `/pods/:podId/edit`), `PodChatScreen` (`/pods/:podId`), `PodInfoScreen`
+  (`/pods/:podId/info`).
+- `features/pods`: `Pod`, `PodVisibility`, `PodRole`, `PodMember`, `PodInvite`, `PodMessage`,
+  `PodDraft`, `PodRules`, `PodFailure`, `PodsRepository`, Supabase/unconfigured repositories,
+  `PodChatController`, `DiscoverPodsController`, `PodActions`.
+- Migration `20261129000000_pods.sql` (not applied to live); SQL tests
+  `supabase/tests/pods_test.sql` (RLS, roles, invites, removal, Realtime policy, limit,
+  concurrent joins via `dblink`).
+- Tests: `test/pods_test.dart`, `test/support/fake_pods_repository.dart` (144 tests total).
+
+### Changed
+- `docs/HANDOVER.md`: repository is now `muchuidanson/vasiti`; M05 and M06 migrations applied.
+
 ### Added — Milestone 06: Live Activity Map v1
 - Around You is a live map of upcoming and live activities (`flutter_map` + `latlong2`), with
   a nearby strip, marker preview and `ActivityDetailsScreen` at `/activities/:activityId`.

@@ -99,6 +99,36 @@ Errors (mapped by `mapActivityException`): `invalid_title`,
 Realtime: private broadcast channel `activities`, event `activity_changed`,
 payload `{id, op}`. Clients reload through `get_activities_in_bounds()`.
 
+## Pod RPCs (Milestone 07 — `20261129000000_pods.sql`, not applied)
+All are `security definer`, `authenticated` only, and act as `auth.uid()`.
+Errors are raised with stable messages mapped by `mapPodException()`.
+
+| Function | Returns | Notes |
+| --- | --- | --- |
+| `create_pod(p_name, p_description, p_visibility)` | `uuid` | Caller becomes owner |
+| `update_pod(p_pod_id, p_name, p_description)` | void | Owner/admin |
+| `get_pod(p_pod_id)` | pod row | Public, member, or pending invitee; else no row |
+| `get_my_pods()` | pod rows | Current memberships |
+| `discover_pods(p_query, p_before_created_at, p_before_id, p_limit)` | pod rows | Public only, name search, keyset paging, max 50 |
+| `join_pod(p_pod_id)` | void | Public only; `removed_from_pod`, `pod_full` |
+| `leave_pod(p_pod_id)` | void | `owner_cannot_leave` |
+| `get_pod_members(p_pod_id)` | `member_id, display_name, role, joined_at, is_me` | Members only |
+| `remove_pod_member(p_member_id)` | void | Owner: admins/members; admin: members |
+| `set_pod_member_role(p_member_id, p_role)` | void | Owner only; `admin`/`member` |
+| `invite_to_pod(p_pod_id, p_email)` | void | Owner/admin; same result for any valid email |
+| `revoke_pod_invite(p_pod_id, p_email)` | void | Owner/admin; same result for any valid email |
+| `get_my_pod_invites()` | `invite_id, pod_id, pod_name, pod_description, visibility, member_count, invited_by_display_name, created_at` | Caller's pending invites |
+| `respond_to_pod_invite(p_invite_id, p_accept)` | void | `pod_full` keeps the invite pending |
+| `get_pod_messages(p_pod_id, p_before_created_at, p_before_id, p_limit, p_message_id)` | `id, body, author_display_name, is_mine, is_deleted, created_at` | Members only, newest first, max 100 |
+| `send_pod_message(p_pod_id, p_body)` | message row | 1–2000 chars after trim |
+| `delete_pod_message(p_message_id)` | void | Author, admin or owner; soft delete |
+
+Pod rows: `id, name, description, visibility, member_count, my_role` plus
+`has_pending_invite, is_removed` (`get_pod`) or `last_message_at` (`get_my_pods`).
+
+Realtime: private topic `pod:<pod_id>`, events `message_changed` (`{id, op}`)
+and `members_changed` (`{op}`); only current members may receive them.
+
 ## Storage
 | Bucket | Public | Limits | Access |
 | --- | --- | --- | --- |

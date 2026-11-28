@@ -139,7 +139,7 @@ Storage still records the uploader (`owner_id`) for moderation.
 - Admins (dashboard/service role) can always see the author, for moderation.
 - Not covered yet: rate limiting, deletion, reporting.
 
-## Engagement (Milestone 05 — `20261128210000_post_engagement.sql`, not yet applied)
+## Engagement (Milestone 05 — `20261128210000_post_engagement.sql`, applied)
 
 ### `public.post_votes`
 | Column | Type | Notes |
@@ -186,7 +186,7 @@ RLS: authors can `select` their own rows; no client insert/update/delete grants.
   "post author" badge, so the author of an anonymous post who comments is shown
   only as an ordinary commenter.
 
-## Activities (Milestone 06 — `20261128220000_activities.sql`, not yet applied)
+## Activities (Milestone 06 — `20261128220000_activities.sql`, applied)
 
 ### `public.activities`
 | Column | Type | Notes |
@@ -219,7 +219,38 @@ client role; nothing for `anon`.
 
 No user locations are stored anywhere.
 
+## Pods (Milestone 07 — `20261129000000_pods.sql`, not applied)
+
+### `public.pods`
+`id`, `name` (3–60, trimmed), `description` (≤ 500, trimmed, nullable),
+`visibility` (`public`/`private`), `created_at`, `updated_at`. No creator column;
+ownership lives in `pod_members`.
+
+### `public.pod_members`
+`id` (member handle exposed to clients), `pod_id`, `user_id`, `role`
+(`owner`/`admin`/`member`), `joined_at`, `removed_at`. Unique `(pod_id, user_id)`;
+one owner per pod (partial unique index); the owner cannot be removed.
+Trigger `pod_members_enforce_limit` locks the pod row and rejects a 501st current
+member (`pod_full`). Leaving deletes the row; removal sets `removed_at`.
+
+### `public.pod_invites`
+`id`, `pod_id`, `invitee_id`, `invited_by`, `status`
+(`pending`/`accepted`/`declined`/`revoked`), `created_at`, `responded_at`.
+At most one pending invite per person per pod.
+
+### `public.pod_messages`
+`id`, `pod_id`, `author_id`, `body` (1–2000, null once deleted), `created_at`,
+`deleted_at`, `deleted_by`.
+
+### Access
+- RLS on all four tables; no client inserts/updates/deletes. Direct selects see
+  only the caller's own memberships, invites (without `invited_by`), messages in
+  pods they still belong to, and pods they belong to.
+- Helpers: `pod_role()`, `pod_member_count()`, `pod_user_for_email()` (not
+  executable by clients), `is_pod_member()`, `can_receive_pod_topic()`.
+- Realtime: triggers `pod_messages_broadcast` and `pod_members_broadcast`; policy
+  "Pod members can receive pod updates" on `realtime.messages`.
+
 ## Planned entities (not designed yet)
-Pods, pod memberships, messages,
-badges, notifications. Columns and relationships will be designed once the
+Badges, notifications. Columns and relationships will be designed once the
 open questions in `PRODUCT_REQUIREMENTS.md` are answered.

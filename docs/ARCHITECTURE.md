@@ -10,7 +10,8 @@ lib/
   main.dart                 Entry point: reads config, optional Supabase init, ProviderScope
   app/
     app.dart                VasitiApp (MaterialApp.router)
-    router.dart             routerProvider (GoRouter) + AppRoutes
+    router.dart             createRouter(), routerProvider, AppRoutes (paths + names)
+    shell/app_shell.dart    AppShell: tab destinations + system-back handling
     theme/app_theme.dart    Light/dark Material 3 themes
   core/
     config/app_config.dart  AppConfig (dart-define values) + appConfigProvider
@@ -19,7 +20,7 @@ lib/
     services/               Infrastructure (SupabaseService)
     utils/                  Pure helpers
   shared/
-    widgets/                Reusable UI components
+    widgets/                Reusable UI (AdaptiveNavigationScaffold, PlaceholderView)
     models/                 Cross-feature models
   features/<feature>/
     data/                   Supabase queries, DTOs, repository implementations
@@ -49,12 +50,35 @@ Features: `auth`, `home`, `around_you`, `pods`, `profile`, `posts`,
   without a backend.
 - **Router as a provider**: lets future auth state drive redirects via `ref`.
 
+## Navigation
+GoRouter with one `StatefulShellRoute.indexedStack` and four branches. Each
+branch has its own navigator, so its widget tree and scroll position are kept
+alive while another tab is shown.
+
+| Tab | Route name (`AppRoutes`) | Path | Screen (feature) |
+| --- | --- | --- | --- |
+| Home | `home` | `/home` | `HomeScreen` (`features/home`) |
+| Around You | `aroundYou` | `/around-you` | `AroundYouScreen` (`features/around_you`) |
+| Pods | `pods` | `/pods` | `PodsScreen` (`features/pods`) |
+| Me | `me` | `/me` | `MeScreen` (`features/profile`) |
+
+- `/` redirects to `/home`; the app starts on Home.
+- Navigate with `context.goNamed(AppRoutes.pods)`; avoid hard-coded paths.
+- Tapping the already-selected tab resets that branch to its initial location.
+- System back: pops inside the current branch first (once branches have
+  sub-routes); on a non-Home tab with nothing to pop it switches to Home; on
+  Home it exits the app (`AppShell` uses `PopScope`).
+- `AdaptiveNavigationScaffold` (shared, router-agnostic) shows a Material 3
+  `NavigationBar` below 600 dp width and a `NavigationRail` at 600 dp and above.
+- New tab sub-pages go inside the matching `StatefulShellBranch`; full-screen
+  flows (e.g. auth, composer) should be top-level routes outside the shell.
+
 ## Runtime flow
 1. `main()` builds `AppConfig.fromEnvironment()`.
 2. If configured, `Supabase.initialize(url, publishableKey)`.
 3. `ProviderScope` overrides `appConfigProvider` with the config.
-4. `VasitiApp` watches `routerProvider` and renders `/` → `WelcomeScreen`.
+4. `VasitiApp` watches `routerProvider`; `/` redirects to `/home` inside `AppShell`.
 
 ## Not yet built
-Auth flow, bottom navigation shell (Home / Around You / Pods / Me), data
-layers, and all social features.
+Auth flow, data layers, and all social features. The four tab screens are
+placeholders.

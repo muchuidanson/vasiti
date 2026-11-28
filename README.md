@@ -9,8 +9,9 @@ Vasiti is a student social networking and campus discovery app.
 | **Pods** | Student communities and group conversations |
 | **Me** | Profiles, badges and student identity |
 
-> Status: **Milestone 01 — Project Foundation.** The app currently shows a
-> placeholder welcome screen. No social features or backend are implemented yet.
+> Status: **Milestone 02 — Navigation Shell.** The app has four tabs (Home,
+> Around You, Pods, Me) with placeholder screens. No social features or backend
+> are implemented yet.
 
 ## Tech stack
 

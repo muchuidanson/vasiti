@@ -18,4 +18,11 @@
 | D-014 | 2026-11-28 | Android package / iOS bundle id `com.vasiti.vasiti` | `flutter create --org com.vasiti`; change before store release if a different org domain is owned | Accepted (revisit before release) |
 | D-015 | 2026-11-28 | Platforms scaffolded: Android, iOS, web | Mobile-first product; web aids development/testing. Desktop omitted | Accepted |
 
+| D-016 | 2026-11-28 | Navigation shell uses GoRouter `StatefulShellRoute.indexedStack` with 4 branches (Home, Around You, Pods, Me) | Keeps each tab's state alive; no extra navigation package needed | Accepted |
+| D-017 | 2026-11-28 | Every primary route has a name in `AppRoutes`; `/` redirects to `/home` | Navigation by name survives path changes | Accepted |
+| D-018 | 2026-11-28 | System back: non-Home tab → Home; Home → exit | Common Android pattern for bottom-nav apps; avoids accidental exits | Accepted |
+| D-019 | 2026-11-28 | Adaptive navigation: `NavigationBar` < 600 dp, `NavigationRail` ≥ 600 dp | Material 3 window-size guidance; uses Flutter's built-in widgets only | Accepted |
+| D-020 | 2026-11-28 | Milestone 01 `WelcomeScreen` removed; Home is the start destination | Superseded by the tab shell | Accepted |
+| D-021 | 2026-11-28 | "Me" tab lives in `features/profile` | The Milestone 01 folder plan names the feature `profile`; "Me" is its tab label | Accepted |
+
 New technologies or dependencies require approval and a new row here.

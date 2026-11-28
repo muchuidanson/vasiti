@@ -1,12 +1,14 @@
 # Handover
 
-_Last updated: 2026-11-28 — end of Milestone 01._
+_Last updated: 2026-11-28 — end of Milestone 02._
 
 Repository: https://github.com/Mdanson-code/vasiti (private, branch `main`).
 
 ## Current state
-- Runnable Flutter app showing a placeholder **Vasiti** welcome screen with a
-  "Backend configured / not configured" indicator.
+- Runnable Flutter app with a four-tab navigation shell: **Home**, **Around
+  You**, **Pods**, **Me** (GoRouter `StatefulShellRoute.indexedStack`). Each tab
+  is a placeholder screen. See "Navigation" in `ARCHITECTURE.md`.
+- Bottom `NavigationBar` on phones, `NavigationRail` at ≥ 600 dp width.
 - Riverpod, GoRouter and a Material 3 theme are wired up.
 - Supabase is **optional**: initialized only when `SUPABASE_URL` and
   `SUPABASE_PUBLISHABLE_KEY` are passed via `--dart-define-from-file=.env`.
@@ -22,7 +24,7 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 | `flutter pub get` | OK |
 | `dart format .` | OK |
 | `flutter analyze` | No issues |
-| `flutter test` | 4/4 passed |
+| `flutter test` | 10/10 passed |
 | `flutter build web` | OK |
 | Android build | **Not tested** — no Android SDK on the build machine |
 | iOS build | **Not tested** — requires macOS/Xcode |
@@ -36,5 +38,5 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 ## How to continue
 1. Read `AGENTS.md`, `docs/DEVELOPMENT_SOP.md`, `docs/ARCHITECTURE.md`.
 2. `flutter pub get && flutter test` to confirm a green baseline.
-3. Start the next approved milestone in `docs/TASKS.md` (Milestone 02 is
+3. Start the next approved milestone in `docs/TASKS.md` (Milestone 03 is
    proposed, not yet approved).

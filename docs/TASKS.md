@@ -19,11 +19,20 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [ ] iOS build/run — not verified (requires macOS/Xcode)
 - [x] Commit and push
 
-## Milestone 02 — Proposed (awaiting approval)
-Not started. Proposed scope: app shell + navigation, without backend features:
-- [ ] Bottom navigation shell (Home / Around You / Pods / Me) using GoRouter `StatefulShellRoute`
-- [ ] Empty placeholder screen per tab
-- [ ] Route and widget tests
+## Milestone 02 — Application Navigation Shell
+- [x] `StatefulShellRoute.indexedStack` with four persistent branches
+- [x] Named route per destination (`home`, `aroundYou`, `pods`, `me`); `/` → `/home`
+- [x] Placeholder screens: Home, Around You, Pods, Me
+- [x] Reusable adaptive navigation (bottom bar < 600 dp, rail ≥ 600 dp), theme colours only
+- [x] Tab state preserved; re-tapping a tab resets it to its root
+- [x] System back: non-Home tab → Home; Home → exit
+- [x] Tests: initial route, all tabs, named routes, selected tab, state preservation, back, wide layout
+- [x] `dart format .`, `flutter analyze`, `flutter test`, `flutter build web` pass
+- [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
+
+## Milestone 03 — Proposed (awaiting approval)
+Not started. Proposed: Supabase project connection + authentication foundation
+(needs product answers on sign-in methods and student verification first).
 
 ## Backlog (needs product decisions — see PRODUCT_REQUIREMENTS.md open questions)
 - [ ] Create Supabase project (owner) and supply URL + publishable key locally

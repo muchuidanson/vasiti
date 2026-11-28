@@ -25,8 +25,11 @@ Repository: https://github.com/Mdanson-code/vasiti (private, branch `main`).
   (`{{ .Token }}`); OTP expiry is 1 hour.
 - **Home feed and posting** (Milestone 04): feed via `get_feed()`, posting via
   `create_post()`, media in the private `post-media` bucket. The migration
-  `20261128200000_posts_and_media.sql` is **not applied** to the live project —
-  until it is, Home shows an error state ("Something went wrong").
+  `20261128200000_posts_and_media.sql` is **applied** (by the owner in the SQL
+  editor; tables, RLS, functions, bucket and policies verified read-only on
+  2026-11-28). Like M03, it is not tracked in `supabase_migrations`.
+- Workflow: the owner runs new migrations in the SQL editor; agents commit the
+  migration and send its full SQL for review.
 - Around You and Pods are placeholders.
 
 ## Toolchain used
@@ -43,7 +46,8 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 | Migration on local PostgreSQL 15 (stub `auth` schema) | OK, RLS checked |
 | Live database: tables, RLS, trigger (rolled-back probe sign-ups) | OK |
 | Live sign-in with a real inbox | **Not tested** by the agent |
-| Live posting / uploads | **Not tested** — posts migration not applied |
+| Posts migration on live project | Applied; objects verified read-only |
+| Live posting / uploads | **Not tested** by the agent (owner to try) |
 | `flutter build web` | OK |
 | Android build | **Not tested** — no Android SDK on the build machine |
 | iOS build | **Not tested** — requires macOS/Xcode |

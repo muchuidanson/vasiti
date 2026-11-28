@@ -13,7 +13,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - `features/posts`: `Post`, `PostDraft`, `PostRules`, `PostFailure`, `PostsRepository`,
   `MediaPicker`, `SupabasePostsRepository`, `ImagePickerMediaPicker`, `FeedController`,
   `CreatePostController`.
-- Migration `20261128200000_posts_and_media.sql` (for review; not applied).
+- Migration `20261128200000_posts_and_media.sql` (applied by the owner via the SQL editor, 2026-11-28).
 - Packages `image_picker ^1.2.4`, `video_player ^2.14.1`.
 - iOS `NSPhotoLibraryUsageDescription`.
 - Tests: `test/posts_test.dart`, `test/support/fake_posts_repository.dart`.

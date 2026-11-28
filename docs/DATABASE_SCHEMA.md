@@ -86,7 +86,7 @@ select 'students.example.ac.ke', id, false from i;
 ```
 Existing users are matched at their next sign-in.
 
-## Posts (Milestone 04 — `20261128200000_posts_and_media.sql`, **not applied yet**)
+## Posts (Milestone 04 — `20261128200000_posts_and_media.sql`, applied 2026-11-28 via SQL editor)
 
 ### `public.posts`
 | Column | Type | Notes |

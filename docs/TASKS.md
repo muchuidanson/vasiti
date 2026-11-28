@@ -61,8 +61,8 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [x] New packages `image_picker`, `video_player` (D-029)
 - [x] Tests: validation, data mapping, anonymous display, feed paging/refresh/errors, create-post flow
 - [x] `dart format .`, `flutter analyze`, `flutter test`, `flutter build web` pass
-- [ ] **Owner:** review and apply `20261128200000_posts_and_media.sql` (not applied to the live project)
-- [ ] Live end-to-end posting/upload — not verified (migration not applied)
+- [x] Owner applied `20261128200000_posts_and_media.sql` via the SQL editor (verified read-only, 2026-11-28)
+- [ ] Live end-to-end posting/upload — not verified by the agent (owner to try)
 - [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
 
 ## Backlog (needs product decisions — see PRODUCT_REQUIREMENTS.md open questions)

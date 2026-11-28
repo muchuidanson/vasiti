@@ -105,6 +105,22 @@ Profile foundation (`features/profile`): `Profile`, `ProfileRepository`,
 `SupabaseProfileRepository` (reads `profiles` + institution name) and
 `myProfileProvider`, shown on the Me tab. See `DATABASE_SCHEMA.md`.
 
+## Posts and Home feed (Milestone 04)
+| Layer | Files (`features/posts`) |
+| --- | --- |
+| domain | `Post`, `PostMedia`, `FeedCursor`, `PostDraft`, `MediaAttachment`, `PostRules` (limits, validation), `PostFailure`, `PostsRepository`, `MediaPicker` |
+| data | `SupabasePostsRepository` (RPCs + storage), `UnconfiguredPostsRepository`, `ImagePickerMediaPicker`, `postsRepositoryProvider`, `mediaPickerProvider` |
+| presentation | `FeedController` (`feedProvider`), `CreatePostController`, `PostCard`, `PostMediaView`, `CreatePostScreen` |
+
+`HomeScreen` (`features/home`) renders `feedProvider`. The "New post" button
+pushes `createPost` (`/compose`, a top-level route outside the tab shell, so it
+covers the navigation bar); on success it pops `true` and Home refreshes.
+
+Create flow: validate draft → upload each file to `post-media/<random>/<n>.<ext>`
+(progress per file) → `create_post()` RPC → on failure, uploaded files are removed.
+Feed flow: `get_feed()` RPC → batch signed URLs (1 hour) → `Post` list.
+Byte-level upload progress is not available from `supabase_flutter`.
+
 ## Runtime flow
 1. `main()` builds `AppConfig.fromEnvironment()`.
 2. If configured, `Supabase.initialize(url, publishableKey)` (restores any saved session).
@@ -113,5 +129,5 @@ Profile foundation (`features/profile`): `Profile`, `ProfileRepository`,
    sign-in or into `AppShell` at `/home`.
 
 ## Not yet built
-Profile editing and all social features. Home, Around You and Pods are
-placeholders.
+Profile editing, voting, comments, post deletion and moderation. Around You
+and Pods are placeholders.

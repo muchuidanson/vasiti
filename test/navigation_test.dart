@@ -10,9 +10,11 @@ import 'package:vasiti/features/auth/domain/auth_status.dart';
 import 'package:vasiti/features/around_you/presentation/around_you_screen.dart';
 import 'package:vasiti/features/home/presentation/home_screen.dart';
 import 'package:vasiti/features/pods/presentation/pods_screen.dart';
+import 'package:vasiti/features/posts/data/posts_providers.dart';
 import 'package:vasiti/features/profile/presentation/me_screen.dart';
 
 import 'support/fake_auth_repository.dart';
+import 'support/fake_posts_repository.dart';
 
 const _phone = Size(400, 800);
 const _tablet = Size(1024, 768);
@@ -33,6 +35,9 @@ Future<GoRouter> _pumpApp(WidgetTester tester, {Size size = _phone}) async {
         routerProvider.overrideWithValue(router),
         authRepositoryProvider.overrideWithValue(
           FakeAuthRepository(initialUser: testUser),
+        ),
+        postsRepositoryProvider.overrideWithValue(
+          FakePostsRepository([for (var i = 0; i < 5; i++) fakePost(i)]),
         ),
       ],
       child: const VasitiApp(),
@@ -62,7 +67,7 @@ void main() {
 
     expect(_location(router), AppRoutes.homePath);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Your student feed is coming soon'), findsOneWidget);
+    expect(find.text('Post number 0'), findsOneWidget);
     expect(_selectedIndex(tester), 0);
     expect(tester.takeException(), isNull);
   });
@@ -141,6 +146,9 @@ void main() {
           routerProvider.overrideWithValue(router),
           authRepositoryProvider.overrideWithValue(
             FakeAuthRepository(initialUser: testUser),
+          ),
+          postsRepositoryProvider.overrideWithValue(
+            FakePostsRepository([for (var i = 0; i < 5; i++) fakePost(i)]),
           ),
         ],
         child: const VasitiApp(),

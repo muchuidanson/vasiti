@@ -10,6 +10,7 @@ import '../features/auth/presentation/verify_otp_screen.dart';
 import '../features/around_you/presentation/around_you_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/pods/presentation/pods_screen.dart';
+import '../features/posts/presentation/create_post_screen.dart';
 import '../features/profile/presentation/me_screen.dart';
 import 'shell/app_shell.dart';
 
@@ -21,6 +22,7 @@ abstract final class AppRoutes {
   static const aroundYouPath = '/around-you';
   static const podsPath = '/pods';
   static const mePath = '/me';
+  static const createPostPath = '/compose';
 
   static const splash = 'splash';
   static const signIn = 'signIn';
@@ -29,6 +31,7 @@ abstract final class AppRoutes {
   static const aroundYou = 'aroundYou';
   static const pods = 'pods';
   static const me = 'me';
+  static const createPost = 'createPost';
 }
 
 /// Decides where to send the user for [location] given [status].
@@ -63,6 +66,11 @@ GoRouter createRouter({
         name: AppRoutes.splash,
         path: AppRoutes.splashPath,
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        name: AppRoutes.createPost,
+        path: AppRoutes.createPostPath,
+        builder: (context, state) => const CreatePostScreen(),
       ),
       GoRoute(
         name: AppRoutes.signIn,

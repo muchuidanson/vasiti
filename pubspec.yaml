@@ -38,6 +38,8 @@ dependencies:
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.4
   supabase_flutter: ^2.18.3
+  image_picker: ^1.2.4
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:

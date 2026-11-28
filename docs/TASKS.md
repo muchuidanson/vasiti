@@ -51,11 +51,27 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [ ] End-to-end sign-in with a real inbox — not verified by the agent (owner to try)
 - [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
 
+## Milestone 04 — Home Feed Foundation: Posts v1
+- [x] Migration `20261128200000_posts_and_media.sql`: `posts`, `post_media`, private `post-media` bucket, RLS, `create_post()`, `get_feed()`
+- [x] Migration tested on local PostgreSQL 15 with stub `auth` and `storage` schemas (RLS, anonymity, spoofing, limits)
+- [x] Home feed: newest first, keyset pagination (20 per page, loads on scroll), pull-to-refresh, loading / empty / error states
+- [x] Responsive post cards (max width 640 dp), image grid, tap-to-play video
+- [x] Create post (`/compose`): text, up to 4 photos/videos, anonymous toggle, validation, per-file upload progress, errors
+- [x] Anonymous posts never show a name; `author_id` never leaves the database
+- [x] New packages `image_picker`, `video_player` (D-029)
+- [x] Tests: validation, data mapping, anonymous display, feed paging/refresh/errors, create-post flow
+- [x] `dart format .`, `flutter analyze`, `flutter test`, `flutter build web` pass
+- [ ] **Owner:** review and apply `20261128200000_posts_and_media.sql` (not applied to the live project)
+- [ ] Live end-to-end posting/upload — not verified (migration not applied)
+- [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
+
 ## Backlog (needs product decisions — see PRODUCT_REQUIREMENTS.md open questions)
 - [ ] Student enrolment verification beyond institutional email (method not decided)
 - [ ] Profile editing (display name, avatar)
 - [ ] Admin tooling for institutions/domains
-- [ ] Home feed, posts, media, anonymous posting
+- [ ] Post deletion, editing rules, reporting/moderation
+- [ ] Voting (reactions) on posts
+- [ ] University-filtered feed (`posts.institution_id` is stored)
 - [ ] Comments
 - [ ] Around You (location, status pins)
 - [ ] Pods (communities, group chat)

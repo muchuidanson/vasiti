@@ -5,6 +5,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — Milestone 04: Home Feed Foundation (Posts v1)
+- Home feed (`HomeScreen`) backed by `get_feed()`: newest first, infinite scroll, pull-to-refresh,
+  loading/empty/error states, `PostCard`, `PostMediaView` (image grid, tap-to-play video).
+- `CreatePostScreen` at `/compose` (route `createPost`): text, up to 4 photos/videos,
+  anonymous toggle, validation, upload progress.
+- `features/posts`: `Post`, `PostDraft`, `PostRules`, `PostFailure`, `PostsRepository`,
+  `MediaPicker`, `SupabasePostsRepository`, `ImagePickerMediaPicker`, `FeedController`,
+  `CreatePostController`.
+- Migration `20261128200000_posts_and_media.sql` (for review; not applied).
+- Packages `image_picker ^1.2.4`, `video_player ^2.14.1`.
+- iOS `NSPhotoLibraryUsageDescription`.
+- Tests: `test/posts_test.dart`, `test/support/fake_posts_repository.dart`.
+
 ### Added — Milestone 03: Authentication Foundation
 - Email OTP sign-in: `SignInScreen`, `VerifyOtpScreen`, `SplashScreen` (`features/auth`).
 - `AuthRepository` with `SupabaseAuthRepository` and `UnconfiguredAuthRepository` (no credentials).

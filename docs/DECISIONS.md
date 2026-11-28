@@ -30,5 +30,11 @@
 | D-026 | 2026-11-28 | `AuthRepository` interface with Supabase and "unconfigured" implementations | App still runs without credentials; tests use a fake | Accepted |
 | D-027 | 2026-11-28 | Router redirects read a `ValueNotifier<AuthStatus>` bridged from Riverpod (`refreshListenable`) | Router is created once, so tab state survives auth refreshes | Accepted |
 | D-028 | 2026-11-28 | Auth screens are top-level routes outside the tab shell; every shell route requires a session | Planned in ARCHITECTURE.md; no public tabs yet | Accepted |
+| D-029 | 2026-11-28 | Add `image_picker` and `video_player` (Flutter team packages) | Picking gallery media and playing video need platform plugins; no lighter option | Accepted (Milestone 04) |
+| D-030 | 2026-11-28 | Clients read posts only via `get_feed()` and create them only via `create_post()` (`security definer`); no direct table writes | `author_id` never leaves the database; author is always `auth.uid()`; post and media are created atomically | Accepted |
+| D-031 | 2026-11-28 | Posts are immutable from the client (no update/delete yet) | Anonymity cannot be changed after posting | Accepted |
+| D-032 | 2026-11-28 | Private `post-media` bucket, random object paths, 1-hour signed URLs; signed-in users read attached media | No public URLs; paths do not reveal the uploader | Accepted |
+| D-033 | 2026-11-28 | Feed is global (all signed-in users); `posts.institution_id` stored for later filtering | Users without a matched institution must still post and read | Accepted |
+| D-034 | 2026-11-28 | Keyset pagination on `(created_at, id)`, 20 per page | Stable under inserts, uses `posts_feed_idx` | Accepted |
 
 New technologies or dependencies require approval and a new row here.

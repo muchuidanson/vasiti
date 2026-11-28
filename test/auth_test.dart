@@ -18,10 +18,12 @@ import 'package:vasiti/features/auth/presentation/sign_in_screen.dart';
 import 'package:vasiti/features/auth/presentation/splash_screen.dart';
 import 'package:vasiti/features/auth/presentation/verify_otp_screen.dart';
 import 'package:vasiti/features/home/presentation/home_screen.dart';
+import 'package:vasiti/features/posts/data/posts_providers.dart';
 import 'package:vasiti/features/profile/data/supabase_profile_repository.dart';
 import 'package:vasiti/features/profile/presentation/me_screen.dart';
 
 import 'support/fake_auth_repository.dart';
+import 'support/fake_posts_repository.dart';
 
 Future<FakeAuthRepository> _pumpApp(
   WidgetTester tester, {
@@ -35,7 +37,10 @@ Future<FakeAuthRepository> _pumpApp(
   final repo = repository ?? FakeAuthRepository();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        authRepositoryProvider.overrideWithValue(repo),
+        postsRepositoryProvider.overrideWithValue(FakePostsRepository()),
+      ],
       child: const VasitiApp(),
     ),
   );

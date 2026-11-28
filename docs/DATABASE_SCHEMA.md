@@ -86,7 +86,60 @@ select 'students.example.ac.ke', id, false from i;
 ```
 Existing users are matched at their next sign-in.
 
+## Posts (Milestone 04 — `20261128200000_posts_and_media.sql`, **not applied yet**)
+
+### `public.posts`
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | future votes/comments reference this |
+| `author_id` | uuid FK → `auth.users` | always the real author; cascade delete; never returned to other users |
+| `body` | text, nullable | trimmed, 1–2000 chars; a post needs body or media (enforced by `create_post`) |
+| `is_anonymous` | boolean | fixed at creation |
+| `institution_id` | uuid FK → `institutions`, nullable | author's matched institution when posting; set null if the institution is deleted |
+| `created_at` | timestamptz | |
+
+Indexes: `(created_at desc, id desc)` for the feed, `author_id`, partial
+`(institution_id, created_at desc)` for future university feeds.
+RLS: authors can `select` their own rows. No insert/update/delete grants.
+
+### `public.post_media`
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid PK | |
+| `post_id` | uuid FK → `posts` | cascade delete |
+| `storage_path` | text, unique | object name in `post-media` |
+| `media_type` | text | `image` or `video`, derived from the stored object's MIME type |
+| `mime_type`, `size_bytes` | text, bigint | copied from storage metadata |
+| `position` | smallint 0–3 | unique per post (max 4 files) |
+| `created_at` | timestamptz | |
+
+RLS: signed-in users can `select` (no author data). No client writes.
+
+### Storage bucket `post-media`
+Private; 50 MB file limit (images limited to 10 MB by `create_post`); allowed
+MIME types JPEG, PNG, WebP, GIF, MP4, QuickTime, WebM. Policies on
+`storage.objects`: insert for signed-in users (one folder level); select for
+attached media or the uploader's own files; delete for the uploader when the
+file is not attached. Paths are `<random 128-bit hex>/<n>.<ext>`, never a user id.
+Storage still records the uploader (`owner_id`) for moderation.
+
+### Functions
+- `create_post(p_body, p_is_anonymous, p_media)` — `security definer`. Sets
+  `author_id = auth.uid()`, snapshots the profile's `institution_id`, verifies
+  each media object exists in `post-media`, belongs to the caller and is not
+  reused, takes MIME type and size from storage metadata, inserts post + media
+  in one transaction.
+- `get_feed(p_before_created_at, p_before_id, p_limit)` — `security definer`,
+  signed-in only. Returns posts newest first without `author_id`; returns
+  `display_name` only for non-anonymous posts; `is_mine` tells the caller which
+  posts are theirs.
+
+### Anonymity guarantees and limits
+- Other users never receive `author_id` for any post, or a name for anonymous posts.
+- Admins (dashboard/service role) can always see the author, for moderation.
+- Not covered yet: rate limiting, deletion, reporting.
+
 ## Planned entities (not designed yet)
-Posts, media, comments, pods, pod memberships, messages, status pins,
+Comments, pods, pod memberships, messages, status pins,
 badges, notifications. Columns and relationships will be designed once the
 open questions in `PRODUCT_REQUIREMENTS.md` are answered.

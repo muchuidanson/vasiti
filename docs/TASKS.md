@@ -30,14 +30,30 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [x] `dart format .`, `flutter analyze`, `flutter test`, `flutter build web` pass
 - [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
 
-## Milestone 03 — Proposed (awaiting approval)
-Not started. Proposed: Supabase project connection + authentication foundation
-(needs product answers on sign-in methods and student verification first).
+## Milestone 03 — Authentication Foundation
+- [x] Supabase project connected through existing `.env` / `--dart-define-from-file` config
+- [x] Email OTP request (`signInWithOtp`) and verification (`verifyOTP`, type `email`)
+- [x] Riverpod auth state (`authStateProvider`, `authStatusProvider`); session persisted by `supabase_flutter`
+- [x] Sign-out (Me tab)
+- [x] Auth-aware routing: splash while restoring, sign-in flow outside the shell, all tabs protected
+- [x] Screens: splash, sign-in (email), verify code (resend cooldown, change email)
+- [x] Errors: validation, invalid/expired code, rate limit, network, disabled provider, delivery, not configured
+- [x] Migration: `profiles` (1:1 with `auth.users`), `institutions`, `institution_domains`, RLS, sync trigger
+- [x] Configurable institutional-domain matching (no hardcoded university)
+- [x] Migration tested on local PostgreSQL 15 with a stub `auth` schema
+- [x] Tests: validators, error mapping, redirects, auth state, OTP controller, full sign-in/sign-out flow
+- [x] `dart format .`, `flutter analyze`, `flutter test`, `flutter build web` pass
+- [ ] **Owner:** apply `supabase/migrations/20261128180000_profiles_and_institutions.sql` to the Supabase project
+- [ ] **Owner:** add `{{ .Token }}` to the "Magic Link" and "Confirm signup" email templates
+- [ ] **Owner:** configure custom SMTP before inviting real users
+- [ ] **Owner:** add institutions and their email domains (dashboard / SQL)
+- [ ] End-to-end sign-in against the live project — not verified (needs the steps above)
+- [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
 
 ## Backlog (needs product decisions — see PRODUCT_REQUIREMENTS.md open questions)
-- [ ] Create Supabase project (owner) and supply URL + publishable key locally
-- [ ] Authentication and student identity verification
-- [ ] Database schema + RLS migrations
+- [ ] Student enrolment verification beyond institutional email (method not decided)
+- [ ] Profile editing (display name, avatar)
+- [ ] Admin tooling for institutions/domains
 - [ ] Home feed, posts, media, anonymous posting
 - [ ] Comments
 - [ ] Around You (location, status pins)

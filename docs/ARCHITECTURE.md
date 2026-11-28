@@ -48,7 +48,7 @@ Features: `auth`, `home`, `around_you`, `pods`, `profile`, `posts`,
 - **Optional Supabase init**: `SupabaseService.initializeIfConfigured` skips
   initialization when no credentials are provided, so the app and tests run
   without a backend.
-- **Router as a provider**: lets future auth state drive redirects via `ref`.
+- **Router as a provider**: auth state drives redirects (see "Authentication").
 
 ## Navigation
 GoRouter with one `StatefulShellRoute.indexedStack` and four branches. Each
@@ -73,12 +73,45 @@ alive while another tab is shown.
 - New tab sub-pages go inside the matching `StatefulShellBranch`; full-screen
   flows (e.g. auth, composer) should be top-level routes outside the shell.
 
+## Authentication
+Email one-time code (OTP) via Supabase Auth.
+
+| Layer | Files (`features/auth`) |
+| --- | --- |
+| domain | `AuthUser`, `AuthStatus`, `AuthFailure`, `AuthRepository`, validators |
+| data | `SupabaseAuthRepository` (maps `AuthException` → `AuthFailure`), `UnconfiguredAuthRepository`, `authRepositoryProvider` |
+| presentation | `authStateProvider`, `authStatusProvider`, `EmailOtpController`, `SplashScreen`, `SignInScreen`, `VerifyOtpScreen` |
+
+Routes (outside the tab shell):
+
+| Name | Path | Screen |
+| --- | --- | --- |
+| `splash` | `/splash` | `SplashScreen` |
+| `signIn` | `/sign-in` | `SignInScreen` |
+| `verifyOtp` | `/sign-in/verify?email=` | `VerifyOtpScreen` (redirects to sign-in without `email`) |
+
+Redirect rules (`authRedirect` in `router.dart`):
+- `unknown` (session not restored yet) → `/splash`.
+- `unauthenticated` → `/sign-in` unless already in the sign-in flow. All tabs are protected.
+- `authenticated` → leaves splash / sign-in for `/home`.
+
+`routerProvider` creates the router once and bridges `authStatusProvider` into a
+`ValueNotifier` used as `refreshListenable`, so auth changes re-run redirects
+without rebuilding the router. Sessions are persisted and refreshed by
+`supabase_flutter`. Without credentials `UnconfiguredAuthRepository` is used:
+the user stays signed out and sign-in shows "not configured".
+
+Profile foundation (`features/profile`): `Profile`, `ProfileRepository`,
+`SupabaseProfileRepository` (reads `profiles` + institution name) and
+`myProfileProvider`, shown on the Me tab. See `DATABASE_SCHEMA.md`.
+
 ## Runtime flow
 1. `main()` builds `AppConfig.fromEnvironment()`.
-2. If configured, `Supabase.initialize(url, publishableKey)`.
+2. If configured, `Supabase.initialize(url, publishableKey)` (restores any saved session).
 3. `ProviderScope` overrides `appConfigProvider` with the config.
-4. `VasitiApp` watches `routerProvider`; `/` redirects to `/home` inside `AppShell`.
+4. `VasitiApp` watches `routerProvider`; the auth redirect sends the user to
+   sign-in or into `AppShell` at `/home`.
 
 ## Not yet built
-Auth flow, data layers, and all social features. The four tab screens are
+Profile editing and all social features. Home, Around You and Pods are
 placeholders.

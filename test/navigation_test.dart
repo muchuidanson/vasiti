@@ -5,10 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vasiti/app/app.dart';
 import 'package:vasiti/app/router.dart';
+import 'package:vasiti/features/auth/data/auth_repository_provider.dart';
+import 'package:vasiti/features/auth/domain/auth_status.dart';
 import 'package:vasiti/features/around_you/presentation/around_you_screen.dart';
 import 'package:vasiti/features/home/presentation/home_screen.dart';
 import 'package:vasiti/features/pods/presentation/pods_screen.dart';
 import 'package:vasiti/features/profile/presentation/me_screen.dart';
+
+import 'support/fake_auth_repository.dart';
 
 const _phone = Size(400, 800);
 const _tablet = Size(1024, 768);
@@ -18,12 +22,19 @@ Future<GoRouter> _pumpApp(WidgetTester tester, {Size size = _phone}) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final router = createRouter();
+  final router = createRouter(
+    authStatus: ValueNotifier(AuthStatus.authenticated),
+  );
   addTearDown(router.dispose);
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [routerProvider.overrideWithValue(router)],
+      overrides: [
+        routerProvider.overrideWithValue(router),
+        authRepositoryProvider.overrideWithValue(
+          FakeAuthRepository(initialUser: testUser),
+        ),
+      ],
       child: const VasitiApp(),
     ),
   );
@@ -120,11 +131,18 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    final router = createRouter();
+    final router = createRouter(
+      authStatus: ValueNotifier(AuthStatus.authenticated),
+    );
     addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [routerProvider.overrideWithValue(router)],
+        overrides: [
+          routerProvider.overrideWithValue(router),
+          authRepositoryProvider.overrideWithValue(
+            FakeAuthRepository(initialUser: testUser),
+          ),
+        ],
         child: const VasitiApp(),
       ),
     );

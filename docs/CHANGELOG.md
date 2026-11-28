@@ -5,6 +5,22 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added — Milestone 03: Authentication Foundation
+- Email OTP sign-in: `SignInScreen`, `VerifyOtpScreen`, `SplashScreen` (`features/auth`).
+- `AuthRepository` with `SupabaseAuthRepository` and `UnconfiguredAuthRepository` (no credentials).
+- Riverpod `authStateProvider` / `authStatusProvider`; `EmailOtpController` for loading and errors.
+- `AuthFailure` mapping of Supabase errors; user-facing messages.
+- Auth-aware GoRouter redirects (`authRedirect`); routes `splash`, `signIn`, `verifyOtp`.
+- Me tab shows email, institutional-email status and a sign-out button.
+- Profile foundation: `Profile`, `ProfileRepository`, `SupabaseProfileRepository`, `myProfileProvider`.
+- Migration `20261128180000_profiles_and_institutions.sql`: `profiles`, `institutions`,
+  `institution_domains`, RLS policies, `institution_for_email()`, auth-user sync trigger.
+- Tests: `test/auth_test.dart`, `test/support/fake_auth_repository.dart`.
+
+### Changed
+- `createRouter` now requires an `authStatus` listenable; `routerProvider` feeds it from Riverpod.
+- `MeScreen` replaced its placeholder with account details.
+
 ### Added — Milestone 02: Application Navigation Shell
 - GoRouter `StatefulShellRoute.indexedStack` with four named branches: Home, Around You, Pods, Me.
 - Placeholder screens: `HomeScreen`, `AroundYouScreen`, `PodsScreen`, `MeScreen`.

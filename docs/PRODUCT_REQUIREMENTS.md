@@ -24,6 +24,12 @@ Anything not confirmed is listed under **Open questions** rather than assumed.
 - Badges.
 - Student identity.
 
+### Authentication (confirmed, Milestone 03)
+- Email one-time code; any valid email address may register.
+- Launch audience: multiple universities; institution email domains are configurable.
+- A matching institutional email is shown as such; it does not establish
+  verified-student status. A personal email never does.
+
 ### Supporting capabilities (implied by the feature areas; folders reserved)
 - Authentication (`features/auth`).
 - Posts and comments (`features/posts`, `features/comments`).
@@ -36,8 +42,9 @@ Anything not confirmed is listed under **Open questions** rather than assumed.
 - App must run without Supabase credentials during early development.
 
 ## Open questions (need product owner input)
-1. Sign-in methods (email, phone, Google/Apple, university SSO)?
-2. How is "student identity" verified (e.g. `.edu`/university email, ID upload)?
+1. ~~Sign-in methods~~ — decided: email OTP only (Milestone 03, D-022).
+2. Student identity: institutional email domains are recorded (D-023, D-024);
+   how enrolment itself is verified is still open.
 3. Anonymous posting: anonymous to other users only, or also to moderators/admins?
 4. Moderation and reporting requirements for posts, comments and Pods.
 5. Location: precision, consent, retention and visibility rules for Around You.

@@ -1,6 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/auth/domain/auth_status.dart';
+import '../features/auth/presentation/auth_providers.dart';
+import '../features/auth/presentation/sign_in_screen.dart';
+import '../features/auth/presentation/splash_screen.dart';
+import '../features/auth/presentation/verify_otp_screen.dart';
 import '../features/around_you/presentation/around_you_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/pods/presentation/pods_screen.dart';
@@ -8,23 +14,73 @@ import '../features/profile/presentation/me_screen.dart';
 import 'shell/app_shell.dart';
 
 abstract final class AppRoutes {
+  static const splashPath = '/splash';
+  static const signInPath = '/sign-in';
+  static const verifyOtpPath = '/sign-in/verify';
   static const homePath = '/home';
   static const aroundYouPath = '/around-you';
   static const podsPath = '/pods';
   static const mePath = '/me';
 
+  static const splash = 'splash';
+  static const signIn = 'signIn';
+  static const verifyOtp = 'verifyOtp';
   static const home = 'home';
   static const aroundYou = 'aroundYou';
   static const pods = 'pods';
   static const me = 'me';
 }
 
-GoRouter createRouter({String initialLocation = AppRoutes.homePath}) {
+/// Decides where to send the user for [location] given [status].
+/// Returns null to allow navigation.
+String? authRedirect(AuthStatus status, Uri location) {
+  final path = location.path;
+  final onSplash = path == AppRoutes.splashPath;
+  final onAuthFlow =
+      path == AppRoutes.signInPath ||
+      path.startsWith('${AppRoutes.signInPath}/');
+
+  switch (status) {
+    case AuthStatus.unknown:
+      return onSplash ? null : AppRoutes.splashPath;
+    case AuthStatus.unauthenticated:
+      return onAuthFlow ? null : AppRoutes.signInPath;
+    case AuthStatus.authenticated:
+      return onAuthFlow || onSplash || path == '/' ? AppRoutes.homePath : null;
+  }
+}
+
+GoRouter createRouter({
+  required ValueListenable<AuthStatus> authStatus,
+  String initialLocation = AppRoutes.homePath,
+}) {
   return GoRouter(
     initialLocation: initialLocation,
-    redirect: (context, state) =>
-        state.uri.path == '/' ? AppRoutes.homePath : null,
+    refreshListenable: authStatus,
+    redirect: (context, state) => authRedirect(authStatus.value, state.uri),
     routes: [
+      GoRoute(
+        name: AppRoutes.splash,
+        path: AppRoutes.splashPath,
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        name: AppRoutes.signIn,
+        path: AppRoutes.signInPath,
+        builder: (context, state) => const SignInScreen(),
+        routes: [
+          GoRoute(
+            name: AppRoutes.verifyOtp,
+            path: 'verify',
+            redirect: (context, state) =>
+                (state.uri.queryParameters['email'] ?? '').isEmpty
+                ? AppRoutes.signInPath
+                : null,
+            builder: (context, state) =>
+                VerifyOtpScreen(email: state.uri.queryParameters['email']!),
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
@@ -72,7 +128,13 @@ GoRouter createRouter({String initialLocation = AppRoutes.homePath}) {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final router = createRouter();
-  ref.onDispose(router.dispose);
+  final authStatus = ValueNotifier(ref.read(authStatusProvider));
+  ref.listen(authStatusProvider, (_, next) => authStatus.value = next);
+
+  final router = createRouter(authStatus: authStatus);
+  ref.onDispose(() {
+    router.dispose();
+    authStatus.dispose();
+  });
   return router;
 });

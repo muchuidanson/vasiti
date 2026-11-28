@@ -43,11 +43,12 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 - [x] Migration tested on local PostgreSQL 15 with a stub `auth` schema
 - [x] Tests: validators, error mapping, redirects, auth state, OTP controller, full sign-in/sign-out flow
 - [x] `dart format .`, `flutter analyze`, `flutter test`, `flutter build web` pass
-- [ ] **Owner:** apply `supabase/migrations/20261128180000_profiles_and_institutions.sql` to the Supabase project
-- [ ] **Owner:** add `{{ .Token }}` to the "Magic Link" and "Confirm signup" email templates
+- [x] Migrations applied to the Supabase project via the Management API (2026-11-28)
+- [x] Removed a pre-existing broken `on_auth_user_created` trigger that would have failed every sign-up
+- [x] "Magic Link" and "Confirm signup" email templates now send the `{{ .Token }}` code
 - [ ] **Owner:** configure custom SMTP before inviting real users
 - [ ] **Owner:** add institutions and their email domains (dashboard / SQL)
-- [ ] End-to-end sign-in against the live project — not verified (needs the steps above)
+- [ ] End-to-end sign-in with a real inbox — not verified by the agent (owner to try)
 - [ ] Android / iOS run — not verified (no Android SDK; iOS needs macOS)
 
 ## Backlog (needs product decisions — see PRODUCT_REQUIREMENTS.md open questions)

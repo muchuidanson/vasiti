@@ -15,6 +15,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - Profile foundation: `Profile`, `ProfileRepository`, `SupabaseProfileRepository`, `myProfileProvider`.
 - Migration `20261128180000_profiles_and_institutions.sql`: `profiles`, `institutions`,
   `institution_domains`, RLS policies, `institution_for_email()`, auth-user sync trigger.
+- Migration `20261128190000_drop_legacy_new_user_trigger.sql`: removes a broken pre-existing
+  sign-up trigger and the `anon` select grant.
 - Tests: `test/auth_test.dart`, `test/support/fake_auth_repository.dart`.
 
 ### Changed

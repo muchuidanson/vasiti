@@ -2,7 +2,8 @@
 
 Backend: Supabase (PostgreSQL), project `ziobbznlpmyuiqwpltek`.
 Tables below are defined in `supabase/migrations/20261128180000_profiles_and_institutions.sql`
-(Milestone 03). Apply it in the Supabase SQL Editor or with `supabase db push`.
+(Milestone 03) and `20261128190000_drop_legacy_new_user_trigger.sql`. Both are
+applied to the project. Signed-out (`anon`) clients have no access to any table.
 
 ## Conventions
 - All schema changes are SQL migrations in `supabase/migrations/`, created with

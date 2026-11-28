@@ -17,8 +17,12 @@ Repository: https://github.com/Mdanson-code/vasiti (private, branch `main`).
   live only in a local, git-ignored `.env` (`SUPABASE_URL`,
   `SUPABASE_PUBLISHABLE_KEY`), passed via `--dart-define-from-file=.env`.
   Without them the app runs and shows "Backend not configured" on sign-in.
-- Migration `supabase/migrations/20261128180000_profiles_and_institutions.sql`
-  is written and tested locally but **not yet applied** to the Supabase project.
+- Both migrations in `supabase/migrations/` are **applied** to the Supabase
+  project (via the Management API SQL endpoint; not tracked in
+  `supabase_migrations`, so `supabase db push` would try to re-run them —
+  mark them applied with `supabase migration repair` before using the CLI).
+- Email templates "Magic Link" and "Confirm signup" send the 6-digit code
+  (`{{ .Token }}`); OTP expiry is 1 hour.
 - No social features are implemented.
 
 ## Toolchain used
@@ -32,7 +36,8 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 | `flutter analyze` | No issues |
 | `flutter test` | 28/28 passed |
 | Migration on local PostgreSQL 15 (stub `auth` schema) | OK, RLS checked |
-| Live sign-in against Supabase | **Not tested** — migration and email template not applied yet |
+| Live database: tables, RLS, trigger (rolled-back probe sign-ups) | OK |
+| Live sign-in with a real inbox | **Not tested** by the agent |
 | `flutter build web` | OK |
 | Android build | **Not tested** — no Android SDK on the build machine |
 | iOS build | **Not tested** — requires macOS/Xcode |
@@ -42,11 +47,11 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 2. Bundle id `com.vasiti.vasiti` is provisional (D-014).
 3. Brand design (colors, logo, icon) not provided.
 4. Product open questions listed in `PRODUCT_REQUIREMENTS.md`.
-5. Owner setup still needed (see Milestone 03 in `TASKS.md`): apply the
-   migration (SQL Editor), add `{{ .Token }}` to the "Magic Link" and
-   "Confirm signup" email templates, configure custom SMTP (the built-in sender
-   only delivers to project team members and is rate-limited), add institutions.
-6. Supabase returns the same error for wrong and expired codes, so the app
+5. Owner setup still needed: configure custom SMTP (the built-in sender only
+   delivers to project team members, about 2 emails/hour), add institutions.
+6. The project has `postgis` and `pg_trgm` installed in `public` (pre-existing);
+   `public.spatial_ref_sys` has RLS off. Not touched by Vasiti migrations.
+7. Supabase returns the same error for wrong and expired codes, so the app
    shows one combined "invalid or expired" message.
 
 ## How to continue

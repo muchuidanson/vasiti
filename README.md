@@ -9,10 +9,10 @@ Vasiti is a student social networking and campus discovery app.
 | **Pods** | Student communities and group conversations |
 | **Me** | Profiles, badges and student identity |
 
-> Status: **Milestone 06 — Live Activity Map v1.** Email OTP sign-in (M03), a
+> Status: **Milestone 07 — Pods v1 (in review).** Email OTP sign-in (M03), a
 > Supabase-backed Home feed with text/photo/video and anonymous posts (M04),
-> post voting, comments and one level of replies (M05), and a live Around You
-> map of student activities (M06). Pods is still a placeholder.
+> post voting, comments and one level of replies (M05), a live Around You
+> map of student activities (M06), and Pods with group chat (M07, migration pending).
 >
 > Map tiles: set `MAP_TILE_URL` (an `{z}/{x}/{y}` raster URL template) for
 > production; the default is OpenStreetMap's free tile servers, which allow

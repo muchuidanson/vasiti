@@ -59,7 +59,7 @@ alive while another tab is shown.
 | --- | --- | --- | --- |
 | Home | `home` | `/home` | `HomeScreen` (`features/home`) |
 | Around You | `aroundYou` | `/around-you` | `AroundYouScreen` (`features/around_you`) |
-| Pods | `pods` | `/pods` | `PodsScreen` (`features/pods`) |
+| Pods | `pods` | `/pods` | `PodsScreen` (`features/pods`); children `new`, `:podId`, `:podId/info`, `:podId/edit` |
 | Me | `me` | `/me` | `MeScreen` (`features/profile`) |
 
 - `/` redirects to `/home`; the app starts on Home.
@@ -178,6 +178,23 @@ keeps working. The position is kept in memory only.
 Map tiles: `ActivityMapTiles` uses `AppConfig.mapTileUrl` (`MAP_TILE_URL`) and
 shows the required attribution; an empty value hides tiles (used in tests).
 
+## Pods (Milestone 07)
+- Domain: `Pod`, `PodMember`, `PodInvite`, `PodMessage`, `PodDraft`, `PodRules`
+  (limits and role checks mirrored from SQL), `PodFailure`, `PodsRepository`.
+- Data: `SupabasePodsRepository` calls the pod RPCs and opens one private Realtime
+  channel per open chat (`pod:<pod_id>`), turning broadcasts into `PodSignal`s
+  (`PodMessageChanged`, `PodMembersChanged`, `PodResync`).
+  `UnconfiguredPodsRepository` fails with `notConfigured`.
+- Presentation: `myPodsProvider`, `podInvitesProvider`, `podProvider`,
+  `podMembersProvider`, `DiscoverPodsController` (search, keyset paging),
+  `PodChatController` (newest-first paging, optimistic send with rollback, soft
+  delete, live upserts; a `notMember` reply or a membership change that drops the
+  user switches the chat to an error state), `PodActions` (create, edit, join,
+  leave, invite, revoke, respond, remove, set role; refreshes affected providers).
+- Pod screens live inside the Pods branch, so the tab bar stays visible.
+- Security: the app never sees user ids or emails. Invites always show the same
+  message. All access checks are in SQL; Flutter checks only hide controls.
+
 ## Runtime flow
 1. `main()` builds `AppConfig.fromEnvironment()`.
 2. If configured, `Supabase.initialize(url, publishableKey)` (restores any saved session).
@@ -186,5 +203,5 @@ shows the required attribution; an empty value hides tiles (used in tests).
    sign-in or into `AppShell` at `/home`.
 
 ## Not yet built
-Profile editing, comment/post editing, post deletion and moderation. Pods is a
-placeholder.
+Profile editing, comment/post editing, post deletion and post moderation. Pods v2
+items (ownership transfer, deletion, attachments, unread counts, notifications).

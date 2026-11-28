@@ -4,7 +4,7 @@ Legend: [x] done · [ ] not started · [~] in progress · [!] blocked
 
 ## Milestone 01 — Project Foundation
 - [x] Connect workspace to GitHub repo `Mdanson-code/vasiti`, branch `main`
-- [!] Repository visibility must be **private** — the owner has to change it in GitHub settings (the Devin GitHub app lacks admin rights)
+- [x] Repository visibility set to **private** (changed by owner)
 - [x] Inspect toolchain (Flutter 3.50.1 / Dart 3.14.0)
 - [x] Create Flutter app in repo root (`vasiti`, display name "Vasiti", Android/iOS/web)
 - [x] Add `flutter_riverpod`, `go_router`, `supabase_flutter` (resolver-chosen versions)

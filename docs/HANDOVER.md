@@ -2,6 +2,8 @@
 
 _Last updated: 2026-11-28 — end of Milestone 01._
 
+Repository: https://github.com/Mdanson-code/vasiti (private, branch `main`).
+
 ## Current state
 - Runnable Flutter app showing a placeholder **Vasiti** welcome screen with a
   "Backend configured / not configured" indicator.
@@ -26,12 +28,10 @@ Flutter 3.50.1 (stable), Dart 3.14.0, on Linux.
 | iOS build | **Not tested** — requires macOS/Xcode |
 
 ## Known issues / blockers
-1. GitHub repo `Mdanson-code/vasiti` was **public** at setup time; it must be
-   switched to private by the owner (Settings → Danger Zone → Change visibility).
-2. Android and iOS builds are unverified.
-3. Bundle id `com.vasiti.vasiti` is provisional (D-014).
-4. Brand design (colors, logo, icon) not provided.
-5. Product open questions listed in `PRODUCT_REQUIREMENTS.md`.
+1. Android and iOS builds are unverified.
+2. Bundle id `com.vasiti.vasiti` is provisional (D-014).
+3. Brand design (colors, logo, icon) not provided.
+4. Product open questions listed in `PRODUCT_REQUIREMENTS.md`.
 
 ## How to continue
 1. Read `AGENTS.md`, `docs/DEVELOPMENT_SOP.md`, `docs/ARCHITECTURE.md`.
